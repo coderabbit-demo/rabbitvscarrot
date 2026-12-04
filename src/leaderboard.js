@@ -3,19 +3,22 @@
   const FIELDS = { R: 'rabbit', C: 'carrot' };
   const EMPTY = { rabbit: 0, carrot: 0, draws: 0 };
 
-  function load() {
+  function load(fallback = EMPTY) {
     try {
-      return { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY)) };
+      const saved = JSON.parse(localStorage.getItem(KEY));
+      return saved ? { ...EMPTY, ...saved } : { ...fallback };
     } catch (e) {
-      return { ...EMPTY };
+      return { ...fallback };
     }
   }
 
   function save(scores) {
     try {
       localStorage.setItem(KEY, JSON.stringify(scores));
+      return true;
     } catch (e) {
       // storage unavailable; scores last for this page view only
+      return false;
     }
   }
 
@@ -23,17 +26,22 @@
 
   // `names` is optional: { R: 'Alice', C: 'Bob', bot: false } to also update the ranked ladder.
   let ladder = window.Ladder.load();
+  let scoresUnsaved = false;
+  let ladderUnsaved = false;
 
   function record(winner, names) {
+    // Refresh before writing, without discarding tab-only results after a failed save.
+    if (!scoresUnsaved) scores = load(scores);
+    if (!ladderUnsaved) ladder = window.Ladder.load(ladder);
     const field = FIELDS[winner] || 'draws';
     scores[field] += 1;
-    save(scores);
+    scoresUnsaved = !save(scores);
     if (names) {
       const score = winner === 'R' ? 1 : winner === 'C' ? 0 : 0.5;
       const result = window.Ladder.applyResult(ladder.players, names.R, names.C, score);
       // Remember only what a human typed; a bot identity must not overwrite the saved carrot name.
       ladder.names = { R: names.R, C: names.bot ? ladder.names.C : names.C };
-      window.Ladder.save(ladder);
+      ladderUnsaved = !window.Ladder.save(ladder);
       lastChange = result ? { R: result.a, C: result.b, names } : null;
     }
     render();
@@ -74,10 +82,10 @@
 
   function clear() {
     scores = { ...EMPTY };
-    ladder = { players: {}, names: ladder.names };
+    ladder = { players: {}, names: window.Ladder.load(ladder).names };
     lastChange = null;
-    save(scores);
-    window.Ladder.save(ladder);
+    scoresUnsaved = !save(scores);
+    ladderUnsaved = !window.Ladder.save(ladder);
     render();
   }
 

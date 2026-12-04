@@ -222,7 +222,7 @@
 
   const saved = window.Leaderboard.savedNames();
   if (saved.R) nameRabbitEl.value = saved.R;
-  if (saved.C && !/^Computer \(/.test(saved.C)) nameCarrotEl.value = saved.C;
+  if (saved.C) nameCarrotEl.value = saved.C;
   opponentEl.value = opponent;
   opponentEl.addEventListener('change', () => {
     opponent = opponentEl.value;

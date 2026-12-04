@@ -188,15 +188,16 @@
   }
 
   let data = load();
-  let unsaved = false; // progress that could not be persisted; keep it over stored data
+  let unsaved = false;
 
-  // Re-read storage so another tab's progress is never overwritten; keep the
-  // in-memory state when storage is unreadable or empty.
+  // Pending progress takes precedence unless storage has a later completion.
   function refresh() {
-    if (unsaved) return;
     try {
-      const raw = localStorage.getItem(KEY);
-      if (raw) data = parseData(raw) || data;
+      const saved = parseData(localStorage.getItem(KEY));
+      if (saved && (!unsaved || (saved.lastWin && saved.lastWin > data.lastWin))) {
+        data = saved;
+        unsaved = false;
+      }
     } catch (e) {
       // keep in-memory state
     }

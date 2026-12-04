@@ -18,6 +18,35 @@ function dailyWithStorage(initial, failWrites = false) {
   return context.Daily;
 }
 
+test('completion reconciles a later saved win after a failed write', () => {
+  let day = 2;
+  class Clock extends Date {
+    constructor(...args) { super(...(args.length ? args : [2026, 11, day])); }
+  }
+  const initial = JSON.stringify({ streak: 1, best: 1, freezes: 0, lastWin: '2026-12-01' });
+  // Change the storage behind the module after the first attempted completion.
+  let saved = initial;
+  let writable = false;
+  const context = {
+    Game, Date: Clock,
+    localStorage: {
+      getItem: () => saved,
+      setItem: (key, value) => {
+        if (!writable) throw new Error('quota');
+        saved = value;
+      },
+    },
+  };
+  vm.runInNewContext(fs.readFileSync('src/daily.js', 'utf8'), context);
+  assert.equal(context.Daily.complete().streak, 2);
+  assert.equal(context.Daily.status().streak, 2);
+  saved = JSON.stringify({ streak: 3, best: 3, freezes: 0, lastWin: '2026-12-03' });
+  writable = true;
+  day = 4;
+  assert.equal(context.Daily.complete().streak, 4);
+  assert.equal(JSON.parse(saved).streak, 4);
+});
+
 test('daily puzzle is deterministic and has a forced win in two moves', () => {
   const daily = dailyWithStorage(null);
   const a = daily.puzzleFor('2026-12-04');

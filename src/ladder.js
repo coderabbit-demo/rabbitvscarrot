@@ -53,7 +53,7 @@
     );
   }
 
-  function load() {
+  function load(fallback = { players: {}, names: {} }) {
     try {
       const data = JSON.parse(localStorage.getItem(KEY));
       if (data && typeof data.players === 'object' && data.players) {
@@ -62,14 +62,16 @@
     } catch (e) {
       // fall through to empty
     }
-    return { players: {}, names: {} };
+    return fallback;
   }
 
   function save(data) {
     try {
       localStorage.setItem(KEY, JSON.stringify(data));
+      return true;
     } catch (e) {
       // storage unavailable; the ladder lasts for this page view only
+      return false;
     }
   }
 
