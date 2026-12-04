@@ -37,6 +37,61 @@ h1 {
   font-style: italic;
 }
 
+.modes {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0.75rem;
+}
+
+.mode {
+  padding: 0.4rem 0.9rem;
+  font-size: 0.95rem;
+  color: var(--carrot-dark);
+  background: #fff;
+  border: 2px solid var(--carrot);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.mode[aria-pressed="true"] {
+  color: #fff;
+  background: var(--carrot);
+}
+
+.opponent {
+  display: block;
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
+}
+
+.opponent select {
+  margin-left: 0.4rem;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.95rem;
+  color: var(--carrot-dark);
+  background: #fff;
+  border: 2px solid var(--carrot);
+  border-radius: 8px;
+}
+
+#adaptive-info {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+}
+
+#adaptive-note {
+  margin: 0 0 0.25rem;
+}
+
+#reset-adaptive {
+  border: 0;
+  background: none;
+  color: var(--carrot-dark);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
 .status {
   font-size: 1.15rem;
   min-height: 1.6em;
@@ -90,4 +145,97 @@ h1 {
 
 .reset:hover {
   background: var(--carrot-dark);
+}
+
+.leaderboard {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+
+.leaderboard h2 {
+  color: var(--leaf);
+  font-size: 1.2rem;
+  margin: 0 0 0.5rem;
+}
+
+.leaderboard ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.leaderboard li {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid #eee;
+  font-size: 1.1rem;
+}
+
+.leaderboard li { gap: 0.5rem; align-items: baseline; }
+.leaderboard li .rank { width: 2rem; }
+.leaderboard li .who { flex: 1; overflow-wrap: anywhere; }
+.leaderboard li .rec { color: #777; font-size: 0.9rem; }
+.leaderboard li.empty { color: #777; font-size: 0.95rem; }
+
+.names {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 0.5rem 0;
+}
+
+.names[hidden],
+.names label[hidden] {
+  display: none;
+}
+
+.names input {
+  width: 8rem;
+  padding: 0.25rem 0.4rem;
+}
+
+.leaderboard .draws {
+  color: #777;
+  margin: 0.5rem 0;
+}
+
+.leaderboard .clear {
+  background: none;
+  border: none;
+  color: var(--carrot-dark);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.daily {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+
+.daily h2 {
+  color: var(--leaf);
+  font-size: 1.2rem;
+  margin: 0 0 0.5rem;
+}
+
+.daily .streak {
+  font-size: 1.1rem;
+  margin: 0 0 0.25rem;
+}
+
+.daily .daily-note {
+  color: #777;
+  margin: 0;
+}
+
+.opponent[hidden] {
+  display: none;
 }
