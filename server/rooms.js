@@ -1,9 +1,11 @@
+const { randomBytes } = require('node:crypto');
+
 // In-memory registry of active rooms. A room holds up to two players,
 // the shared board and whose turn it is.
 const rooms = new Map();
 
 function generateCode() {
-  return Math.random().toString(36).slice(2, 6);
+  return randomBytes(6).toString('base64url');
 }
 
 function createRoom(socket, name) {
@@ -46,6 +48,9 @@ function handleDisconnect(socket) {
   const room = socket.room;
   if (!room) return null;
   rooms.delete(room.code);
+  room.players.forEach((player) => {
+    delete player.socket.room;
+  });
   return room.players.find((p) => p.socket !== socket) || null;
 }
 

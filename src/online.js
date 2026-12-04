@@ -18,20 +18,41 @@
 
   let net = null;
   let myMark = null;
-  let online = false;
+  let localView = null;
   let board = Array(9).fill(null);
   let turn = 'R';
   const cells = [];
 
   function ensureConnected() {
-    if (!net) net = window.Net.connect({ onMessage: handle });
+    if (!net) {
+      net = window.Net.connect({
+        onMessage: handle,
+        onClose: () => returnToLobby('Connection lost. Create or join a room to play online again.'),
+      });
+    }
+  }
+
+  function returnToLobby(message) {
+    if (!localView) return;
+    myMark = null;
+    board = Array(9).fill(null);
+    turn = 'R';
+    boardEl.replaceChildren(...localView.cells);
+    statusEl.textContent = localView.status;
+    localView = null;
+    lobby.classList.remove('hidden');
+    chatPanel.classList.add('hidden');
+    chatLog.replaceChildren();
+    chatInput.value = '';
+    roomInfo.textContent = message;
+    nameInput.focus();
   }
 
   function handle(msg) {
     switch (msg.type) {
       case 'joined':
         myMark = msg.mark;
-        online = true;
+        localView = { cells: Array.from(boardEl.children), status: statusEl.textContent };
         roomInfo.textContent = `Room ${msg.code} — you are ${NAMES[msg.mark]} ${MARKS[msg.mark]}`;
         lobby.classList.add('hidden');
         chatPanel.classList.remove('hidden');
@@ -50,7 +71,7 @@
         addChat(msg.name, msg.text);
         break;
       case 'left':
-        addSystem('Opponent left');
+        returnToLobby('Opponent left. Create or join a room to play online again.');
         break;
       case 'error':
         roomInfo.textContent = msg.message;
@@ -74,9 +95,9 @@
   }
 
   function sendMove(index) {
-    if (board[index] !== null) return;
+    if (!myMark || board[index] !== null) return;
     if (turn !== myMark) return;
-    net.send({ type: 'move', index, player: myMark });
+    net.send({ type: 'move', index });
   }
 
   function renderBoard() {
@@ -103,13 +124,15 @@
   }
 
   resetEl.addEventListener('click', () => {
-    if (online && net) net.send({ type: 'reset' });
+    if (myMark) net.send({ type: 'reset' });
   });
 
   function addChat(name, text) {
     const line = document.createElement('div');
     line.className = 'chat-line';
-    line.innerHTML = `<b>${name}</b>: ${text}`;
+    const author = document.createElement('b');
+    author.textContent = name;
+    line.append(author, document.createTextNode(`: ${text}`));
     chatLog.appendChild(line);
     chatLog.scrollTop = chatLog.scrollHeight;
   }
@@ -117,14 +140,14 @@
   function addSystem(text) {
     const line = document.createElement('div');
     line.className = 'chat-line system';
-    line.innerHTML = text;
+    line.textContent = text;
     chatLog.appendChild(line);
     chatLog.scrollTop = chatLog.scrollHeight;
   }
 
   function sendChat() {
     const text = chatInput.value.trim();
-    if (!text || !net) return;
+    if (!text || !myMark) return;
     net.send({ type: 'chat', text });
     chatInput.value = '';
   }

@@ -28,6 +28,7 @@
       });
 
       ws.addEventListener('close', () => {
+        queue.length = 0;
         if (handlers.onClose) handlers.onClose();
         if (!manuallyClosed) setTimeout(open, 1000);
       });

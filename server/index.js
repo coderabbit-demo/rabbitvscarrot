@@ -26,6 +26,7 @@ wss.on('connection', (socket) => {
     } catch {
       return;
     }
+    if (msg === null || typeof msg !== 'object' || Array.isArray(msg)) return;
     handle(socket, msg);
   });
 
@@ -47,12 +48,14 @@ function broadcastState(room) {
 function handle(socket, msg) {
   switch (msg.type) {
     case 'create': {
+      if (socket.room) break;
       const room = createRoom(socket, msg.name);
       socket.room = room;
       send(socket, { type: 'joined', code: room.code, mark: 'R' });
       break;
     }
     case 'join': {
+      if (socket.room) break;
       const room = joinRoom(msg.code, socket, msg.name);
       if (!room) {
         send(socket, { type: 'error', message: 'Room not found or full' });
@@ -69,7 +72,11 @@ function handle(socket, msg) {
     case 'move': {
       const room = socket.room;
       if (!room) break;
-      applyMove(room, msg.index, msg.player);
+      const player = playerFor(room, socket);
+      if (!player || room.turn !== player.mark) break;
+      const { index } = msg;
+      if (!Number.isInteger(index) || index < 0 || index > 8 || room.board[index] !== null) break;
+      applyMove(room, index, player.mark);
       broadcastState(room);
       break;
     }

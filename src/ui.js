@@ -45,6 +45,7 @@
   }
 
   function reset() {
+    if (!boardEl.contains(cells[0])) return;
     state = createGame();
     cells.forEach((cell) => {
       cell.classList.remove('win');
