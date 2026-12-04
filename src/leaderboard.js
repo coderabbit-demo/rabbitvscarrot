@@ -3,12 +3,17 @@
   const FIELDS = { R: 'rabbit', C: 'carrot' };
   const EMPTY = { rabbit: 0, carrot: 0, draws: 0 };
 
-  function load(fallback = EMPTY) {
+  function load() {
+    let raw;
     try {
-      const saved = JSON.parse(localStorage.getItem(KEY));
-      return saved ? { ...EMPTY, ...saved } : { ...fallback };
+      raw = localStorage.getItem(KEY);
     } catch (e) {
-      return { ...fallback };
+      return null;
+    }
+    try {
+      return { ...EMPTY, ...JSON.parse(raw) };
+    } catch (e) {
+      return { ...EMPTY };
     }
   }
 
@@ -22,32 +27,61 @@
     }
   }
 
-  let scores = load();
+  let scores = load() || { ...EMPTY };
+  let pendingScores = { ...EMPTY };
+  let pendingGames = [];
+  let clearScoresPending = false;
+  let clearLadderPending = false;
 
   // `names` is optional: { R: 'Alice', C: 'Bob', bot: false } to also update the ranked ladder.
   let ladder = window.Ladder.load();
-  let scoresUnsaved = false;
-  let ladderUnsaved = false;
 
-  function record(winner, names) {
-    // Refresh before writing, without discarding tab-only results after a failed save.
-    if (!scoresUnsaved) scores = load(scores);
-    if (!ladderUnsaved) ladder = window.Ladder.load(ladder);
-    const field = FIELDS[winner] || 'draws';
-    scores[field] += 1;
-    scoresUnsaved = !save(scores);
-    if (names) {
-      const score = winner === 'R' ? 1 : winner === 'C' ? 0 : 0.5;
-      const result = window.Ladder.applyResult(ladder.players, names.R, names.C, score);
-      // Remember only what a human typed; a bot identity must not overwrite the saved carrot name.
-      ladder.names = { R: names.R, C: names.bot ? ladder.names.C : names.C };
-      ladderUnsaved = !window.Ladder.save(ladder);
-      lastChange = result ? { R: result.a, C: result.b, names } : null;
+  let lastChange = null;
+
+  function applyGame({ names, score }) {
+    const result = window.Ladder.applyResult(ladder.players, names.R, names.C, score);
+    // Bot identities must not overwrite the saved human carrot name.
+    ladder.names = { R: names.R, C: names.bot ? ladder.names.C : names.C };
+    lastChange = result ? { R: result.a, C: result.b, names } : null;
+  }
+
+  // Rebuild each view from storage plus its pending changes. A successful
+  // write clears only the changes for that key, since either write can fail.
+  function sync(field, game) {
+    const savedScores = load();
+    if (savedScores) {
+      scores = clearScoresPending ? { ...EMPTY } : savedScores;
+      for (const key of Object.keys(EMPTY)) scores[key] += pendingScores[key];
+      if (save(scores)) {
+        pendingScores = { ...EMPTY };
+        clearScoresPending = false;
+      }
+    } else if (field) {
+      scores[field] += 1;
+    }
+
+    const savedLadder = window.Ladder.load(null);
+    if (savedLadder) {
+      ladder = clearLadderPending ? { players: {}, names: savedLadder.names } : savedLadder;
+      pendingGames.forEach(applyGame);
+      if ((clearLadderPending || pendingGames.length) && window.Ladder.save(ladder)) {
+        pendingGames = [];
+        clearLadderPending = false;
+      }
+    } else if (game) {
+      applyGame(game);
     }
     render();
   }
 
-  let lastChange = null;
+  function record(winner, names) {
+    const field = FIELDS[winner] || 'draws';
+    const score = winner === 'R' ? 1 : winner === 'C' ? 0 : 0.5;
+    const game = names ? { names: { ...names }, score } : null;
+    pendingScores[field] += 1;
+    if (game) pendingGames.push(game);
+    sync(field, game);
+  }
 
   function render() {
     const el = document.getElementById('leaderboard');
@@ -82,11 +116,13 @@
 
   function clear() {
     scores = { ...EMPTY };
-    ladder = { players: {}, names: window.Ladder.load(ladder).names };
+    ladder = { players: {}, names: ladder.names };
     lastChange = null;
-    scoresUnsaved = !save(scores);
-    ladderUnsaved = !window.Ladder.save(ladder);
-    render();
+    pendingScores = { ...EMPTY };
+    pendingGames = [];
+    clearScoresPending = true;
+    clearLadderPending = true;
+    sync();
   }
 
   window.Leaderboard = { record, render, clear, savedNames: () => ladder.names };

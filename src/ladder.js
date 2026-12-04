@@ -54,15 +54,21 @@
   }
 
   function load(fallback = { players: {}, names: {} }) {
+    let raw;
     try {
-      const data = JSON.parse(localStorage.getItem(KEY));
+      raw = localStorage.getItem(KEY);
+    } catch (e) {
+      return fallback;
+    }
+    try {
+      const data = JSON.parse(raw);
       if (data && typeof data.players === 'object' && data.players) {
         return { players: data.players, names: data.names || {} };
       }
     } catch (e) {
       // fall through to empty
     }
-    return fallback;
+    return { players: {}, names: {} };
   }
 
   function save(data) {

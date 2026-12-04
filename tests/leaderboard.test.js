@@ -76,3 +76,68 @@ test('failed writes keep scores and ladder results for the current page', () => 
   assert.match(tab.document.getElementById('draws').textContent, /^🐰 3/);
   assert.equal(JSON.parse(shared.getItem(ladderKey)).players['p:alice'].wins, 1);
 });
+
+test('recovery replays pending games over newer saved results, once per storage key', () => {
+  const shared = storage();
+  let blockedKey = 'both';
+  const a = openTab({
+    getItem: shared.getItem,
+    setItem(key, value) {
+      if (blockedKey === 'both' || blockedKey === key) throw new Error('quota');
+      shared.setItem(key, value);
+    },
+  }).Leaderboard;
+  const b = openTab(shared).Leaderboard;
+  a.record('R', { R: 'Alice', C: 'Bob' });
+  b.record('C', { R: 'Carol', C: 'Dan' });
+  blockedKey = ladderKey;
+  a.record('C', { R: 'Alice', C: 'Bob' });
+  assert.deepEqual(JSON.parse(shared.getItem(scoresKey)), { rabbit: 1, carrot: 2, draws: 0 });
+  blockedKey = null;
+  a.record(null);
+  assert.deepEqual(JSON.parse(shared.getItem(scoresKey)), { rabbit: 1, carrot: 2, draws: 1 });
+  const { players } = JSON.parse(shared.getItem(ladderKey));
+  assert.equal(players['p:alice'].wins, 1);
+  assert.equal(players['p:alice'].losses, 1);
+  assert.equal(players['p:dan'].wins, 1);
+});
+
+test('a tab with unreadable storage waits before attempting to persist pending results', () => {
+  const shared = storage();
+  let readable = false;
+  const a = openTab({
+    getItem(key) {
+      if (!readable) throw new Error('storage blocked');
+      return shared.getItem(key);
+    },
+    setItem: shared.setItem,
+  }).Leaderboard;
+  const b = openTab(shared).Leaderboard;
+  b.record('C', { R: 'Carol', C: 'Dan' });
+  a.record('R', { R: 'Alice', C: 'Bob' });
+  assert.deepEqual(JSON.parse(shared.getItem(scoresKey)), { rabbit: 0, carrot: 1, draws: 0 });
+  readable = true;
+  a.record(null);
+  assert.deepEqual(JSON.parse(shared.getItem(scoresKey)), { rabbit: 1, carrot: 1, draws: 1 });
+  assert.equal(JSON.parse(shared.getItem(ladderKey)).players['p:dan'].wins, 1);
+});
+
+test('clear discards pending games and preserves the latest saved human names', () => {
+  const shared = storage();
+  let writable = false;
+  const a = openTab({
+    getItem: shared.getItem,
+    setItem(key, value) {
+      if (!writable) throw new Error('quota');
+      shared.setItem(key, value);
+    },
+  }).Leaderboard;
+  const b = openTab(shared).Leaderboard;
+  a.record('R', { R: 'Alice', C: 'Bob' });
+  a.clear();
+  b.record('C', { R: 'Carol', C: 'Dan' });
+  writable = true;
+  a.record(null);
+  assert.deepEqual(JSON.parse(shared.getItem(scoresKey)), { rabbit: 0, carrot: 0, draws: 1 });
+  assert.deepEqual(JSON.parse(shared.getItem(ladderKey)), { players: {}, names: { R: 'Carol', C: 'Dan' } });
+});
