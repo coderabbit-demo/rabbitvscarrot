@@ -24,7 +24,7 @@ Use the **Opponent** menu to play the carrot 🥕 against the computer (you are 
 - **Medium**: wins or blocks when it can, otherwise random.
 - **Unbeatable**: minimax, so the best you can do is draw.
 
-Your choice is remembered in localStorage. Games against the computer are ranked too: the computer appears on the ladder as "Computer (easy)" and so on. The daily challenge always uses its own carrot.
+Your choice is remembered in localStorage. Games against the computer are ranked too: the computer appears on the ladder as "Computer: easy", "Computer: medium" and "Computer: hard". The daily challenge always uses its own carrot.
 
 ## Names and ranked ladder
 

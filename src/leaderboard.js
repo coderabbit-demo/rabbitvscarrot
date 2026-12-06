@@ -6,7 +6,7 @@
   const MAX_ROWS = 10;
 
   function sanitize(raw) {
-    const ladder = {};
+    const ladder = Object.create(null);
     if (!raw || typeof raw !== 'object') return ladder;
     Object.values(raw).forEach((p) => {
       if (!p || typeof p.name !== 'string' || !Number.isFinite(p.rating)) return;
@@ -24,7 +24,7 @@
     try {
       return sanitize(JSON.parse(localStorage.getItem(KEY)));
     } catch (e) {
-      return {};
+      return Object.create(null);
     }
   }
 
@@ -82,7 +82,7 @@
   }
 
   function clear() {
-    ladder = {};
+    ladder = Object.create(null);
     save();
     render();
   }
