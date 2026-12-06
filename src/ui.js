@@ -14,11 +14,16 @@
   const streakEl = document.getElementById('streak');
   const opponentEl = document.getElementById('opponent');
   const opponentWrapEl = document.getElementById('opponent-wrap');
+  const nameRabbitEl = document.getElementById('name-rabbit');
+  const nameCarrotEl = document.getElementById('name-carrot');
+  const carrotNameWrapEl = document.getElementById('carrot-name-wrap');
   const dailyNoteEl = document.getElementById('daily-note');
 
   let state = createGame();
   let challenge = null; // { puzzle, rabbitMoves, locked, message } while in daily mode
   let carrotTimer = null;
+  let gameNames = null; // { rabbit, carrot } snapshotted at the first move so edits mid-game don't misattribute
+  const LEVEL_NAMES = { easy: 'Computer (easy)', medium: 'Computer (medium)', hard: 'Computer (unbeatable)' };
   let opponent = Ai.loadLevel(); // 'human' or an Ai level; the computer plays the carrot in free play
   const cells = [];
 
@@ -37,8 +42,19 @@
   function play(index) {
     if (challenge) return playChallenge(index);
     if (computerTurn()) return;
+    const first = state.board.every((c) => c === null);
     if (!move(state, index)) return;
+    if (first) gameNames = currentNames();
     afterFreeMove();
+  }
+
+  function currentNames() {
+    return {
+      rabbit: window.Elo.cleanName(nameRabbitEl.value, window.Leaderboard.DEFAULT_NAMES.rabbit),
+      carrot: opponent === 'human'
+        ? window.Elo.cleanName(nameCarrotEl.value, window.Leaderboard.DEFAULT_NAMES.carrot)
+        : LEVEL_NAMES[opponent],
+    };
   }
 
   function computerTurn() {
@@ -47,7 +63,7 @@
 
   function afterFreeMove() {
     render();
-    if (state.over) return window.Leaderboard.record(state.winner);
+    if (state.over) return window.Leaderboard.record(state.winner, gameNames || currentNames());
     if (computerTurn()) {
       carrotTimer = setTimeout(() => {
         carrotTimer = null;
@@ -112,6 +128,7 @@
       statusEl.textContent = `${NAMES[state.turn]} ${MARKS[state.turn]} to move`;
     }
     opponentWrapEl.hidden = challenge !== null;
+    carrotNameWrapEl.hidden = opponent !== 'human';
     resetEl.textContent = challenge ? 'Retry' : 'Reset';
   }
 
@@ -137,6 +154,7 @@
 
   function startGame() {
     clearTimer();
+    gameNames = null;
     cells.forEach((cell) => cell.classList.remove('win'));
     if (challenge) {
       if (challenge.puzzle.key !== Daily.dateKey()) {
@@ -167,6 +185,14 @@
     startGame();
     renderDaily();
   }
+
+  const saved = window.Leaderboard.loadNames();
+  nameRabbitEl.value = saved.rabbit;
+  nameCarrotEl.value = saved.carrot;
+  [nameRabbitEl, nameCarrotEl].forEach((el) => el.addEventListener('change', () => {
+    el.value = window.Elo.cleanName(el.value, window.Leaderboard.DEFAULT_NAMES[el === nameRabbitEl ? 'rabbit' : 'carrot']);
+    window.Leaderboard.saveNames({ rabbit: nameRabbitEl.value, carrot: nameCarrotEl.value });
+  }));
 
   opponentEl.value = opponent;
   opponentEl.addEventListener('change', () => {
