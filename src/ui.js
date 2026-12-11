@@ -61,10 +61,21 @@
     syncNameInputs();
   }
 
+  let showingComputer = false;
+
   function syncNameInputs() {
     const carrotInput = document.getElementById('name-carrot');
-    carrotInput.disabled = opponent !== 'human';
-    carrotInput.placeholder = opponent === 'human' ? 'Carrot' : computerName();
+    const human = opponent === 'human';
+    carrotInput.disabled = !human;
+    carrotInput.placeholder = human ? 'Carrot' : computerName();
+    // Show who is really on the ladder; the saved human name is left untouched.
+    if (!human) {
+      carrotInput.value = computerName();
+      showingComputer = true;
+    } else if (showingComputer) {
+      carrotInput.value = window.Ladder.rawNames().carrot || '';
+      showingComputer = false;
+    }
   }
 
   function computerTurn() {

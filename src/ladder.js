@@ -62,7 +62,10 @@
   const api = { cleanName, expected, newRatings, applyResult, ranking, START_RATING, MAX_NAME };
 
   if (typeof document !== 'undefined') {
-    const store = global.localStorage;
+    let store = null;
+    try {
+      store = global.localStorage; // the getter itself can throw under strict privacy settings
+    } catch (e) { /* no storage: ratings last for this page view only */ }
     const read = (key) => {
       try {
         const v = JSON.parse(store.getItem(key));
@@ -77,7 +80,9 @@
       } catch (e) { /* storage unavailable: ratings last for this page view only */ }
     };
 
-    let players = read(KEY) || {};
+    // Null-prototype dictionary so a name like "__proto__" is just another key.
+    const fresh = (src) => Object.assign(Object.create(null), src);
+    let players = fresh(read(KEY));
     let names = Object.assign({ rabbit: '', carrot: '' }, read(NAMES_KEY));
 
     api.getNames = () => ({ rabbit: cleanName(names.rabbit, 'Rabbit'), carrot: cleanName(names.carrot, 'Carrot') });
@@ -95,7 +100,7 @@
       api.render();
     };
     api.clear = () => {
-      players = {};
+      players = fresh();
       write(KEY, players);
       api.render();
     };
