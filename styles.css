@@ -198,3 +198,35 @@ h1 {
 .opponent[hidden] {
   display: none;
 }
+
+.names {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+.names label {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+  color: #555;
+}
+
+.names input {
+  margin-top: 0.2rem;
+  padding: 0.35rem 0.5rem;
+  font: inherit;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.names input:disabled {
+  background: #f1f1f1;
+}
+
+.leaderboard li.empty {
+  color: #777;
+  font-size: 1rem;
+}
