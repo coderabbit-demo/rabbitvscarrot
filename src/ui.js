@@ -41,13 +41,50 @@
     afterFreeMove();
   }
 
+  const LEVEL_LABELS = { easy: 'Easy', medium: 'Medium', hard: 'Unbeatable' };
+
+  // Ladder name for the computer carrot, or null when a human plays it.
+  function computerName() {
+    return opponent === 'human' ? null : `🤖 Computer (${LEVEL_LABELS[opponent]})`;
+  }
+
+  function setupNames() {
+    const raw = window.Ladder.rawNames();
+    [['rabbit', 'name-rabbit'], ['carrot', 'name-carrot']].forEach(([side, id]) => {
+      const input = document.getElementById(id);
+      input.value = raw[side] || '';
+      input.addEventListener('change', () => {
+        window.Ladder.setName(side, input.value);
+        input.value = window.Ladder.rawNames()[side];
+      });
+    });
+    syncNameInputs();
+  }
+
+  let showingComputer = false;
+
+  function syncNameInputs() {
+    const carrotInput = document.getElementById('name-carrot');
+    const human = opponent === 'human';
+    carrotInput.disabled = !human;
+    carrotInput.placeholder = human ? 'Carrot' : computerName();
+    // Show who is really on the ladder; the saved human name is left untouched.
+    if (!human) {
+      carrotInput.value = computerName();
+      showingComputer = true;
+    } else if (showingComputer) {
+      carrotInput.value = window.Ladder.rawNames().carrot || '';
+      showingComputer = false;
+    }
+  }
+
   function computerTurn() {
     return opponent !== 'human' && (state.turn === PLAYERS.CARROT || carrotTimer !== null);
   }
 
   function afterFreeMove() {
     render();
-    if (state.over) return window.Leaderboard.record(state.winner);
+    if (state.over) return window.Ladder.record(state.winner, computerName());
     if (computerTurn()) {
       carrotTimer = setTimeout(() => {
         carrotTimer = null;
@@ -172,13 +209,15 @@
   opponentEl.addEventListener('change', () => {
     opponent = opponentEl.value;
     Ai.saveLevel(opponent);
+    syncNameInputs();
     startGame();
   });
   resetEl.addEventListener('click', startGame);
   modeFreeEl.addEventListener('click', () => setMode(false));
   modeDailyEl.addEventListener('click', () => setMode(true));
-  document.getElementById('clear-scores').addEventListener('click', window.Leaderboard.clear);
-  window.Leaderboard.render();
+  document.getElementById('clear-scores').addEventListener('click', window.Ladder.clear);
+  setupNames();
+  window.Ladder.render();
   build();
   setMode(false);
   renderDaily();
