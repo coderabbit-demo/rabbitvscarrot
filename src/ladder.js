@@ -17,6 +17,11 @@
     return name.toLowerCase();
   }
 
+  // Dictionaries have no prototype so names like "constructor" or "__proto__" are ordinary keys.
+  function dict() {
+    return Object.create(null);
+  }
+
   function expected(a, b) {
     return 1 / (1 + Math.pow(10, (b - a) / 400));
   }
@@ -61,7 +66,7 @@
     try {
       const data = JSON.parse(localStorage.getItem(KEY));
       if (data && typeof data === 'object' && !Array.isArray(data)) {
-        const out = {};
+        const out = dict();
         Object.keys(data).forEach((k) => {
           const p = data[k];
           if (p && typeof p.name === 'string' && Number.isFinite(p.elo)) {
@@ -71,7 +76,7 @@
         return out;
       }
     } catch (e) { /* ignore corrupt or unavailable storage */ }
-    return {};
+    return dict();
   }
 
   function save(players) {
@@ -98,17 +103,19 @@
   let players = load();
 
   function record(rabbitName, carrotName, winner) {
+    players = load(); // apply to the latest saved state so other tabs' games are not lost
     const ok = applyResult(players, rabbitName, carrotName, winner);
     if (ok) save(players);
     return ok;
   }
 
   function standings() {
+    players = load();
     return ranked(players);
   }
 
   function clear() {
-    players = {};
+    players = dict();
     save(players);
   }
 
