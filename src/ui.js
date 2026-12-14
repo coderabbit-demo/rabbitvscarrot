@@ -14,6 +14,7 @@
   const streakEl = document.getElementById('streak');
   const opponentEl = document.getElementById('opponent');
   const opponentWrapEl = document.getElementById('opponent-wrap');
+  const nameCEl = document.getElementById('name-c');
   const dailyNoteEl = document.getElementById('daily-note');
 
   let state = createGame();
@@ -47,7 +48,7 @@
 
   function afterFreeMove() {
     render();
-    if (state.over) return window.Leaderboard.record(state.winner);
+    if (state.over) return window.Leaderboard.record(state.winner, opponent === 'human' ? null : opponent);
     if (computerTurn()) {
       carrotTimer = setTimeout(() => {
         carrotTimer = null;
@@ -168,9 +169,18 @@
     renderDaily();
   }
 
+  [['R', 'name-r'], ['C', 'name-c']].forEach(([side, id]) => {
+    const input = document.getElementById(id);
+    input.value = window.Leaderboard.getNames()[side];
+    input.addEventListener('change', () => {
+      input.value = window.Leaderboard.setName(side, input.value);
+    });
+  });
   opponentEl.value = opponent;
+  nameCEl.disabled = opponent !== 'human';
   opponentEl.addEventListener('change', () => {
     opponent = opponentEl.value;
+    nameCEl.disabled = opponent !== 'human';
     Ai.saveLevel(opponent);
     startGame();
   });
