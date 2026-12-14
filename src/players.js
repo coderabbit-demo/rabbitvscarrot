@@ -15,6 +15,11 @@
     return s || fallback;
   }
 
+  // Prototype-free so a name like "constructor" is just a key, not an inherited property.
+  function newTable() {
+    return Object.create(null);
+  }
+
   function keyOf(name) {
     return name.toLowerCase();
   }
@@ -69,14 +74,15 @@
   }
 
   function sanitise(raw) {
-    const table = {};
+    const table = newTable();
     if (!raw || typeof raw !== 'object') return table;
     Object.keys(raw).forEach((k) => {
       const p = raw[k];
       if (!p || typeof p.name !== 'string') return;
       const num = (v, d) => (Number.isFinite(v) ? v : d);
-      table[keyOf(p.name)] = {
-        name: cleanName(p.name, 'Player'),
+      const name = cleanName(p.name, 'Player');
+      table[keyOf(name)] = {
+        name,
         rating: num(p.rating, START_RATING),
         wins: num(p.wins, 0),
         losses: num(p.losses, 0),
@@ -91,7 +97,7 @@
     try {
       return sanitise(JSON.parse(localStorage.getItem(KEY)));
     } catch (e) {
-      return {};
+      return newTable();
     }
   }
 
@@ -122,7 +128,7 @@
 
   global.Players = {
     START_RATING, K, BOTS, DEFAULT_NAMES,
-    cleanName, expected, nextRating, recordGame, ranked, sanitise,
+    newTable, cleanName, expected, nextRating, recordGame, ranked, sanitise,
     load, save, loadNames, saveNames,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

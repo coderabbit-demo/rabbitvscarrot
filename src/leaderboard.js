@@ -46,7 +46,7 @@
   }
 
   function clear() {
-    table = {};
+    table = Players.newTable();
     Players.save(table);
     render();
   }
