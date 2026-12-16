@@ -1,6 +1,6 @@
 (function () {
   const { createGame, move, PLAYERS } = window.Game;
-  const { Daily, Ai } = window;
+  const { Daily, Ai, Players } = window;
 
   const MARKS = { [PLAYERS.RABBIT]: '🐰', [PLAYERS.CARROT]: '🥕' };
   const NAMES = { [PLAYERS.RABBIT]: 'Rabbit', [PLAYERS.CARROT]: 'Carrot' };
@@ -14,6 +14,13 @@
   const streakEl = document.getElementById('streak');
   const opponentEl = document.getElementById('opponent');
   const opponentWrapEl = document.getElementById('opponent-wrap');
+  const nameRabbitEl = document.getElementById('name-rabbit');
+  const nameCarrotEl = document.getElementById('name-carrot');
+  const carrotNameWrapEl = document.getElementById('carrot-name-wrap');
+  const namesEl = document.querySelector('.names');
+  const rankNoteEl = document.getElementById('rank-note');
+  const ladderEl = document.getElementById('ladder');
+  const ladderEmptyEl = document.getElementById('ladder-empty');
   const dailyNoteEl = document.getElementById('daily-note');
 
   let state = createGame();
@@ -47,7 +54,10 @@
 
   function afterFreeMove() {
     render();
-    if (state.over) return window.Leaderboard.record(state.winner);
+    if (state.over) {
+      recordRanked();
+      return window.Leaderboard.record(state.winner);
+    }
     if (computerTurn()) {
       carrotTimer = setTimeout(() => {
         carrotTimer = null;
@@ -55,6 +65,41 @@
         afterFreeMove();
       }, CARROT_DELAY_MS);
     }
+  }
+
+  function recordRanked() {
+    if (opponent === 'human') {
+      Players.recordMatch(nameRabbitEl.value, nameCarrotEl.value, state.winner);
+    } else {
+      const score = state.winner === PLAYERS.RABBIT ? 1 : state.winner === PLAYERS.CARROT ? 0 : 0.5;
+      Players.recordVsComputer(nameRabbitEl.value, opponent, score);
+    }
+    renderLadder();
+  }
+
+  function renderLadder() {
+    const rows = Players.ladder();
+    ladderEl.innerHTML = '';
+    rows.forEach((p, i) => {
+      const li = document.createElement('li');
+      li.innerHTML = '<span></span><strong></strong>';
+      li.children[0].textContent = `${i === 0 ? '👑 ' : `${i + 1}. `}${p.name} (${p.wins}W-${p.losses}L-${p.draws}D)`;
+      li.children[1].textContent = p.rating;
+      ladderEl.appendChild(li);
+    });
+    ladderEmptyEl.hidden = rows.length > 0;
+  }
+
+  function renderNames() {
+    carrotNameWrapEl.hidden = opponent !== 'human';
+    const a = Players.cleanName(nameRabbitEl.value);
+    const b = Players.cleanName(nameCarrotEl.value);
+    let note = '';
+    if (!a) note = 'Enter a name to be ranked.';
+    else if (opponent === 'human' && !b) note = 'Both players need names for a ranked game.';
+    else if (opponent === 'human' && a.toLowerCase() === b.toLowerCase()) note = 'Names must differ for a ranked game.';
+    else note = opponent === 'human' ? 'Ranked game ✔' : `Ranked vs computer (${Players.BOT_RATINGS[opponent]} Elo) ✔`;
+    rankNoteEl.textContent = note;
   }
 
   function playChallenge(index) {
@@ -112,6 +157,8 @@
       statusEl.textContent = `${NAMES[state.turn]} ${MARKS[state.turn]} to move`;
     }
     opponentWrapEl.hidden = challenge !== null;
+    namesEl.hidden = challenge !== null;
+    rankNoteEl.hidden = challenge !== null;
     resetEl.textContent = challenge ? 'Retry' : 'Reset';
   }
 
@@ -168,17 +215,29 @@
     renderDaily();
   }
 
+  const saved = Players.loadNames();
+  nameRabbitEl.value = saved.rabbit;
+  nameCarrotEl.value = saved.carrot;
+  [nameRabbitEl, nameCarrotEl].forEach((el) => el.addEventListener('input', () => {
+    Players.saveNames({ rabbit: Players.cleanName(nameRabbitEl.value), carrot: Players.cleanName(nameCarrotEl.value) });
+    renderNames();
+  }));
+
   opponentEl.value = opponent;
   opponentEl.addEventListener('change', () => {
     opponent = opponentEl.value;
     Ai.saveLevel(opponent);
+    renderNames();
     startGame();
   });
   resetEl.addEventListener('click', startGame);
   modeFreeEl.addEventListener('click', () => setMode(false));
   modeDailyEl.addEventListener('click', () => setMode(true));
   document.getElementById('clear-scores').addEventListener('click', window.Leaderboard.clear);
+  document.getElementById('clear-scores').addEventListener('click', () => { Players.clear(); renderLadder(); });
   window.Leaderboard.render();
+  renderLadder();
+  renderNames();
   build();
   setMode(false);
   renderDaily();
