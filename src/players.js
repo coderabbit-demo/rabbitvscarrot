@@ -13,9 +13,13 @@
   function load() {
     try {
       const data = JSON.parse(global.localStorage.getItem(KEY));
-      return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+      const out = Object.create(null); // prototype-free so a name like "__proto__" is an ordinary key
+      if (data && typeof data === 'object' && !Array.isArray(data)) {
+        Object.keys(data).forEach((k) => { out[k] = data[k]; });
+      }
+      return out;
     } catch (e) {
-      return {};
+      return Object.create(null);
     }
   }
 
@@ -44,10 +48,20 @@
     return Math.round(rating + K * (score - expectedScore(rating, opponentRating)));
   }
 
+  // Re-read storage before each change so records saved by other tabs are kept.
+  // (localStorage has no locking, so this narrows the race window rather than closing it.)
+  function refresh() {
+    try {
+      if (global.localStorage.getItem(KEY) !== null) players = load();
+    } catch (e) {
+      // keep the in-memory ladder
+    }
+  }
+
   function entry(name) {
     const clean = cleanName(name);
     const key = clean.toLowerCase();
-    if (!Object.prototype.hasOwnProperty.call(players, key)) {
+    if (!(key in players)) {
       players[key] = { name: clean, rating: START_RATING, wins: 0, losses: 0, draws: 0 };
     }
     return players[key];
@@ -64,6 +78,7 @@
     const a = cleanName(rabbitName);
     const b = cleanName(carrotName);
     if (!a || !b || keyOf(a) === keyOf(b)) return false;
+    refresh();
     const pa = entry(a);
     const pb = entry(b);
     const sa = winner === 'R' ? 1 : winner === 'C' ? 0 : 0.5;
@@ -81,6 +96,7 @@
   function recordVsComputer(name, level, score) {
     const n = cleanName(name);
     if (!n || !BOT_RATINGS[level]) return false;
+    refresh();
     const p = entry(n);
     p.rating = nextRating(p.rating, BOT_RATINGS[level], score);
     tally(p, score);
@@ -89,13 +105,14 @@
   }
 
   function ladder() {
+    refresh();
     return Object.keys(players)
       .map((k) => ({ ...players[k] }))
       .sort((x, y) => y.rating - x.rating || y.wins - x.wins || x.name.localeCompare(y.name));
   }
 
   function clear() {
-    players = {};
+    players = Object.create(null);
     save();
   }
 
