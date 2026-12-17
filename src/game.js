@@ -9,10 +9,10 @@
     [0, 4, 8], [2, 4, 6],            // diagonals
   ];
 
-  function createGame() {
+  function createGame(starter = PLAYERS.RABBIT) {
     return {
       board: Array(9).fill(null), // each cell is null, 'R', or 'C'
-      turn: PLAYERS.RABBIT,       // rabbit always starts
+      turn: starter,             // selected starting player
       winner: null,              // 'R', 'C', or null
       line: null,                // winning line indices, when there is a winner
       over: false,               // true on win or draw

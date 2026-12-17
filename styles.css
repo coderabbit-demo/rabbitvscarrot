@@ -91,3 +91,14 @@ h1 {
 .reset:hover {
   background: var(--carrot-dark);
 }
+
+.score {
+  padding: 12px;
+  border-radius: 12px;
+  background: white;
+  font-weight: 600;
+}
+.reset:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
