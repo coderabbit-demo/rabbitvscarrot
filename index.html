@@ -9,11 +9,14 @@
 <body>
   <main class="app">
     <h1>rabbit <span class="vs">vs</span> carrot</h1>
+    <p id="score" class="score" aria-live="polite"></p>
     <p id="status" class="status">Rabbit 🐰 to move</p>
     <div id="board" class="board" role="grid" aria-label="Tic-tac-toe board"></div>
-    <button id="reset" class="reset" type="button">Reset</button>
+    <button id="reset" class="reset" type="button">Restart round</button>
+    <button id="new-tournament" class="reset" type="button">New tournament</button>
   </main>
   <script src="src/game.js"></script>
+  <script src="src/tournament.js"></script>
   <script src="src/ui.js"></script>
 </body>
 </html>

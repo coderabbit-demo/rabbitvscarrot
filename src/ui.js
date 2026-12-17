@@ -8,6 +8,8 @@
   const statusEl = document.getElementById('status');
   const resetEl = document.getElementById('reset');
 
+  let tournament = window.Tournament.create();
+  const scoreEl = document.getElementById('score');
   let state = createGame();
   const cells = [];
 
@@ -25,16 +27,25 @@
 
   function play(index) {
     if (!move(state, index)) return;
+    if (state.over) {
+      window.Tournament.record(tournament, state.winner);
+    }
     render();
   }
 
   function render() {
+    scoreEl.textContent = `Round ${tournament.round} | 🐰 ${tournament.scores.R} - ${tournament.scores.C} 🥕 | First to 3`;
+    resetEl.textContent = state.over ? 'Next round' : 'Restart round';
+    resetEl.disabled = Boolean(tournament.winner);
     state.board.forEach((mark, i) => {
       cells[i].textContent = mark ? MARKS[mark] : '';
       cells[i].disabled = mark !== null || state.over;
     });
 
-    if (state.winner) {
+    if (tournament.winner) {
+      statusEl.textContent = `${NAMES[tournament.winner]} wins the tournament!`;
+      if (state.line) state.line.forEach((i) => cells[i].classList.add('win'));
+    } else if (state.winner) {
       statusEl.textContent = `${NAMES[state.winner]} ${MARKS[state.winner]} wins!`;
       if (state.line) state.line.forEach((i) => cells[i].classList.add('win'));
     } else if (state.over) {
@@ -45,7 +56,10 @@
   }
 
   function reset() {
-    state = createGame();
+    if (state.over) window.Tournament.nextRound(tournament);
+    state = createGame(
+      tournament.round % 2 === 1 ? PLAYERS.RABBIT : PLAYERS.CARROT
+    );
     cells.forEach((cell) => {
       cell.classList.remove('win');
       cell.disabled = false;
@@ -54,6 +68,12 @@
   }
 
   resetEl.addEventListener('click', reset);
+  document.getElementById('new-tournament').addEventListener('click', () => {
+    tournament = window.Tournament.create();
+    state = createGame();
+    reset();
+  });
+
   build();
   render();
 })();
