@@ -80,7 +80,6 @@
   let table = load() || dict({});
   // Results whose write failed, replayed on top of the stored ladder at the next save so other tabs' games survive.
   let pending = [];
-  let clearPending = false; // a failed clear() is replayed too
 
   // winner: 'R', 'C' or null for a draw. Same name on both sides is ignored (no self-rating).
   function record(rabbitName, carrotName, winner) {
@@ -91,17 +90,14 @@
     pending.push({ a, b, score });
     // Re-read storage so games saved by another tab aren't overwritten by this page's stale copy,
     // then replay our unsaved results on top. If storage can't be read, the in-memory table is newest.
-    const stored = clearPending ? dict({}) : load();
+    const stored = load();
     if (stored) {
       table = stored;
       pending.forEach((r) => applyResult(table, r.a, r.b, r.score));
     } else {
       applyResult(table, a, b, score);
     }
-    if (save(table)) {
-      pending = [];
-      clearPending = false;
-    }
+    if (save(table)) pending = [];
     render();
   }
 
@@ -110,9 +106,12 @@
   }
 
   function clear() {
-    table = dict({});
-    pending = [];
-    clearPending = !save(table);
+    // If storage rejects the write the clear didn't happen (the records would return on reload), so keep the ladder.
+    const empty = dict({});
+    if (save(empty)) {
+      table = empty;
+      pending = [];
+    }
     render();
   }
 
