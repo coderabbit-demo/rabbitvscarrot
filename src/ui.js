@@ -14,6 +14,10 @@
   const streakEl = document.getElementById('streak');
   const opponentEl = document.getElementById('opponent');
   const opponentWrapEl = document.getElementById('opponent-wrap');
+  const namesEl = document.getElementById('names');
+  const nameRabbitEl = document.getElementById('name-rabbit');
+  const nameCarrotEl = document.getElementById('name-carrot');
+  const NAME_KEY = 'rabbitvscarrot:names';
   const dailyNoteEl = document.getElementById('daily-note');
 
   let state = createGame();
@@ -45,9 +49,35 @@
     return opponent !== 'human' && (state.turn === PLAYERS.CARROT || carrotTimer !== null);
   }
 
+  function carrotName() {
+    return opponent === 'human'
+      ? window.Players.cleanName(nameCarrotEl.value, 'Carrot')
+      : `Computer (${opponent === 'hard' ? 'unbeatable' : opponent})`;
+  }
+
+  function saveNames() {
+    try {
+      localStorage.setItem(NAME_KEY, JSON.stringify({ r: nameRabbitEl.value, c: nameCarrotEl.value }));
+    } catch (e) {
+      // names last for this page view only
+    }
+  }
+
+  function loadNames() {
+    try {
+      const n = JSON.parse(localStorage.getItem(NAME_KEY)) || {};
+      nameRabbitEl.value = typeof n.r === 'string' ? n.r.slice(0, 16) : '';
+      nameCarrotEl.value = typeof n.c === 'string' ? n.c.slice(0, 16) : '';
+    } catch (e) {
+      // ignore unreadable names
+    }
+  }
+
   function afterFreeMove() {
     render();
-    if (state.over) return window.Leaderboard.record(state.winner);
+    if (state.over) {
+      return window.Players.record(window.Players.cleanName(nameRabbitEl.value, 'Rabbit'), carrotName(), state.winner);
+    }
     if (computerTurn()) {
       carrotTimer = setTimeout(() => {
         carrotTimer = null;
@@ -112,6 +142,8 @@
       statusEl.textContent = `${NAMES[state.turn]} ${MARKS[state.turn]} to move`;
     }
     opponentWrapEl.hidden = challenge !== null;
+    namesEl.hidden = challenge !== null;
+    nameCarrotEl.disabled = opponent !== 'human';
     resetEl.textContent = challenge ? 'Retry' : 'Reset';
   }
 
@@ -174,11 +206,13 @@
     Ai.saveLevel(opponent);
     startGame();
   });
+  [nameRabbitEl, nameCarrotEl].forEach((el) => el.addEventListener('change', saveNames));
   resetEl.addEventListener('click', startGame);
   modeFreeEl.addEventListener('click', () => setMode(false));
   modeDailyEl.addEventListener('click', () => setMode(true));
-  document.getElementById('clear-scores').addEventListener('click', window.Leaderboard.clear);
-  window.Leaderboard.render();
+  document.getElementById('clear-scores').addEventListener('click', window.Players.clear);
+  loadNames();
+  window.Players.render();
   build();
   setMode(false);
   renderDaily();
