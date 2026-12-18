@@ -70,12 +70,15 @@
   function save(table) {
     try {
       global.localStorage.setItem(KEY, JSON.stringify(table));
+      return true;
     } catch (e) {
       // storage unavailable; ladder lasts for this page view only
+      return false;
     }
   }
 
   let table = load() || dict({});
+  let unsaved = false; // true while the last write failed, so the in-memory table is the newest copy
 
   // winner: 'R', 'C' or null for a draw. Same name on both sides is ignored (no self-rating).
   function record(rabbitName, carrotName, winner) {
@@ -83,9 +86,9 @@
     const b = cleanName(carrotName, 'Carrot');
     if (a.toLowerCase() === b.toLowerCase()) return;
     // Re-read storage first so games saved by another tab aren't overwritten by this page's stale copy.
-    table = load() || table;
+    if (!unsaved) table = load() || table;
     applyResult(table, a, b, winner === 'R' ? 1 : winner === 'C' ? 0 : 0.5);
-    save(table);
+    unsaved = !save(table);
     render();
   }
 
@@ -95,7 +98,7 @@
 
   function clear() {
     table = dict({});
-    save(table);
+    unsaved = !save(table);
     render();
   }
 
