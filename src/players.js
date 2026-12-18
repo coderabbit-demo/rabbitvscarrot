@@ -15,6 +15,20 @@
     return 1 / (1 + Math.pow(10, (rb - ra) / 400));
   }
 
+  // Null-prototype dictionary so names like "__proto__" or "constructor" are ordinary keys.
+  function dict(source) {
+    const out = Object.create(null);
+    if (source && typeof source === 'object') {
+      Object.keys(source).forEach((k) => {
+        const p = source[k];
+        if (p && typeof p === 'object' && typeof p.name === 'string' && Number.isFinite(p.rating)) {
+          out[k] = { name: p.name, rating: p.rating, wins: p.wins | 0, losses: p.losses | 0, draws: p.draws | 0 };
+        }
+      });
+    }
+    return out;
+  }
+
   function blank() {
     return { rating: START_RATING, wins: 0, losses: 0, draws: 0 };
   }
@@ -42,12 +56,14 @@
       .sort((x, y) => y.rating - x.rating || y.wins - x.wins || x.name.localeCompare(y.name));
   }
 
+  // Returns the stored ladder, or null when storage is unavailable or unreadable.
   function load() {
     try {
       const data = JSON.parse(global.localStorage.getItem(KEY));
-      return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+      if (data === null) return dict({});
+      return typeof data === 'object' && !Array.isArray(data) ? dict(data) : null;
     } catch (e) {
-      return {};
+      return null;
     }
   }
 
@@ -59,13 +75,15 @@
     }
   }
 
-  let table = load();
+  let table = load() || dict({});
 
   // winner: 'R', 'C' or null for a draw. Same name on both sides is ignored (no self-rating).
   function record(rabbitName, carrotName, winner) {
     const a = cleanName(rabbitName, 'Rabbit');
     const b = cleanName(carrotName, 'Carrot');
     if (a.toLowerCase() === b.toLowerCase()) return;
+    // Re-read storage first so games saved by another tab aren't overwritten by this page's stale copy.
+    table = load() || table;
     applyResult(table, a, b, winner === 'R' ? 1 : winner === 'C' ? 0 : 0.5);
     save(table);
     render();
@@ -76,7 +94,7 @@
   }
 
   function clear() {
-    table = {};
+    table = dict({});
     save(table);
     render();
   }
