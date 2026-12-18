@@ -78,17 +78,30 @@
   }
 
   let table = load() || dict({});
-  let unsaved = false; // true while the last write failed, so the in-memory table is the newest copy
+  // Results whose write failed, replayed on top of the stored ladder at the next save so other tabs' games survive.
+  let pending = [];
+  let clearPending = false; // a failed clear() is replayed too
 
   // winner: 'R', 'C' or null for a draw. Same name on both sides is ignored (no self-rating).
   function record(rabbitName, carrotName, winner) {
     const a = cleanName(rabbitName, 'Rabbit');
     const b = cleanName(carrotName, 'Carrot');
     if (a.toLowerCase() === b.toLowerCase()) return;
-    // Re-read storage first so games saved by another tab aren't overwritten by this page's stale copy.
-    if (!unsaved) table = load() || table;
-    applyResult(table, a, b, winner === 'R' ? 1 : winner === 'C' ? 0 : 0.5);
-    unsaved = !save(table);
+    const score = winner === 'R' ? 1 : winner === 'C' ? 0 : 0.5;
+    pending.push({ a, b, score });
+    // Re-read storage so games saved by another tab aren't overwritten by this page's stale copy,
+    // then replay our unsaved results on top. If storage can't be read, the in-memory table is newest.
+    const stored = clearPending ? dict({}) : load();
+    if (stored) {
+      table = stored;
+      pending.forEach((r) => applyResult(table, r.a, r.b, r.score));
+    } else {
+      applyResult(table, a, b, score);
+    }
+    if (save(table)) {
+      pending = [];
+      clearPending = false;
+    }
     render();
   }
 
@@ -98,7 +111,8 @@
 
   function clear() {
     table = dict({});
-    unsaved = !save(table);
+    pending = [];
+    clearPending = !save(table);
     render();
   }
 
