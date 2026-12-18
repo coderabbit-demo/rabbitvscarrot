@@ -24,7 +24,7 @@ Use the **Opponent** menu to play the carrot 🥕 against the computer (you are 
 - **Medium**: wins or blocks when it can, otherwise random.
 - **Unbeatable**: minimax, so the best you can do is draw.
 
-Your choice is remembered in localStorage. Wins still count towards the leaderboard. The daily challenge always uses its own carrot.
+Your choice is remembered in localStorage. Games against the computer count towards the ladder too, with the computer listed as its own player. The daily challenge always uses its own carrot.
 
 ## Daily challenge
 
@@ -33,7 +33,11 @@ Switch to **Daily challenge** for a new puzzle every day (the same one all day, 
 - The board starts part-filled and it's the rabbit's move. Win within **2 of your moves**; the carrot replies automatically.
 - Solving the day's challenge extends your 🔥 **streak**. Retry as often as you like.
 - Miss a day and the streak resets, unless you have a ❄️ **streak freeze**. You start with one, earn another every 7 days of streak, and can hold two.
-- Challenge games don't count towards the Rabbit vs Carrot leaderboard.
+- Challenge games don't count towards the ladder.
+
+## Player names and Elo ladder
+
+Type a name for 🐰 and 🥕 above the board (remembered in localStorage). Each finished free-play game updates both players' stats and **Elo** rating (everyone starts at 1000, K=32). The ladder lists players by rating with their wins, losses and draws; names are case-insensitive. Games where both sides use the same name aren't rated. **Clear scores** wipes the ladder.
 
 ## Project layout
 
@@ -41,7 +45,7 @@ Switch to **Daily challenge** for a new puzzle every day (the same one all day, 
 index.html    # markup and entry point
 styles.css    # board styling
 src/game.js   # pure game logic (no DOM)
-src/leaderboard.js # rabbit vs carrot win tally (localStorage)
+src/players.js # player names, stats and Elo ladder (localStorage)
 src/ai.js     # computer opponent: easy / medium / minimax (no DOM)
 src/daily.js  # seeded daily puzzle and streak logic (no DOM)
 src/ui.js     # DOM rendering and input handling
