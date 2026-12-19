@@ -3,7 +3,6 @@
   const START_RATING = 1000;
   const K = 32;
   const MAX_NAME = 16;
-  const MAX_PLAYERS = 200;
 
   function cleanName(name) {
     return String(name == null ? '' : name).replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
@@ -17,6 +16,15 @@
     return 1 / (1 + Math.pow(10, (b - a) / 400));
   }
 
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+  // Prototype-free map so names like "__proto__" or "constructor" are ordinary keys.
+  function copyMap(src) {
+    const out = Object.create(null);
+    Object.keys(src).forEach((k) => { out[k] = src[k]; });
+    return out;
+  }
+
   function newPlayer(name) {
     return { name, rating: START_RATING, wins: 0, losses: 0, draws: 0 };
   }
@@ -28,9 +36,9 @@
     const rk = keyOf(rn);
     const ck = keyOf(cn);
     if (!rk || !ck || rk === ck) return players; // need two distinct named players
-    const next = { ...players };
-    const r = { ...(next[rk] || newPlayer(rn)) };
-    const c = { ...(next[ck] || newPlayer(cn)) };
+    const next = copyMap(players);
+    const r = { ...(has(next, rk) ? next[rk] : newPlayer(rn)) };
+    const c = { ...(has(next, ck) ? next[ck] : newPlayer(cn)) };
     const rScore = winner === 'R' ? 1 : winner === 'C' ? 0 : 0.5;
     const rExp = expected(r.rating, c.rating);
     r.rating = Math.round(r.rating + K * (rScore - rExp));
@@ -51,9 +59,9 @@
   }
 
   function sanitize(raw) {
-    const out = {};
+    const out = Object.create(null);
     if (!raw || typeof raw !== 'object') return out;
-    Object.keys(raw).slice(0, MAX_PLAYERS).forEach((k) => {
+    Object.keys(raw).forEach((k) => {
       const p = raw[k];
       if (!p || typeof p !== 'object' || !cleanName(p.name)) return;
       const num = (v, d) => (Number.isFinite(v) ? v : d);
@@ -73,7 +81,7 @@
       try {
         return sanitize(JSON.parse(localStorage.getItem(KEY)));
       } catch (e) {
-        return {};
+        return Object.create(null);
       }
     },
     save(players) {
@@ -116,7 +124,7 @@
   }
 
   function clear() {
-    players = {};
+    players = Object.create(null);
     Store.save(players);
     render();
   }
