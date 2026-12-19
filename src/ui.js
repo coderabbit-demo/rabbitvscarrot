@@ -14,11 +14,15 @@
   const streakEl = document.getElementById('streak');
   const opponentEl = document.getElementById('opponent');
   const opponentWrapEl = document.getElementById('opponent-wrap');
+  const nameRabbitEl = document.getElementById('name-rabbit');
+  const nameCarrotEl = document.getElementById('name-carrot');
+  const playersEl = document.querySelector('.players');
   const dailyNoteEl = document.getElementById('daily-note');
 
   let state = createGame();
   let challenge = null; // { puzzle, rabbitMoves, locked, message } while in daily mode
   let carrotTimer = null;
+  let gameNames = null; // { rabbit, carrot } locked in at the first move of a free game
   let opponent = Ai.loadLevel(); // 'human' or an Ai level; the computer plays the carrot in free play
   const cells = [];
 
@@ -37,8 +41,15 @@
   function play(index) {
     if (challenge) return playChallenge(index);
     if (computerTurn()) return;
+    const fresh = state.board.every((c) => c === null);
     if (!move(state, index)) return;
+    if (fresh) gameNames = currentNames();
     afterFreeMove();
+  }
+
+  function currentNames() {
+    const carrot = opponent === 'human' ? nameCarrotEl.value : `Computer (${opponent === 'hard' ? 'unbeatable' : opponent})`;
+    return { rabbit: nameRabbitEl.value, carrot };
   }
 
   function computerTurn() {
@@ -47,7 +58,12 @@
 
   function afterFreeMove() {
     render();
-    if (state.over) return window.Leaderboard.record(state.winner);
+    if (state.over) {
+      window.Leaderboard.record(state.winner);
+      const names = gameNames || currentNames();
+      window.Ladder.record(names.rabbit, names.carrot, state.winner);
+      return;
+    }
     if (computerTurn()) {
       carrotTimer = setTimeout(() => {
         carrotTimer = null;
@@ -112,6 +128,8 @@
       statusEl.textContent = `${NAMES[state.turn]} ${MARKS[state.turn]} to move`;
     }
     opponentWrapEl.hidden = challenge !== null;
+    playersEl.hidden = challenge !== null;
+    nameCarrotEl.disabled = opponent !== 'human';
     resetEl.textContent = challenge ? 'Retry' : 'Reset';
   }
 
@@ -137,6 +155,7 @@
 
   function startGame() {
     clearTimer();
+    gameNames = null;
     cells.forEach((cell) => cell.classList.remove('win'));
     if (challenge) {
       if (challenge.puzzle.key !== Daily.dateKey()) {
@@ -177,7 +196,21 @@
   resetEl.addEventListener('click', startGame);
   modeFreeEl.addEventListener('click', () => setMode(false));
   modeDailyEl.addEventListener('click', () => setMode(true));
-  document.getElementById('clear-scores').addEventListener('click', window.Leaderboard.clear);
+  document.getElementById('clear-scores').addEventListener('click', () => {
+    window.Leaderboard.clear();
+    window.Ladder.clear();
+  });
+  [nameRabbitEl, nameCarrotEl].forEach((el) => el.addEventListener('change', () => {
+    try { localStorage.setItem('rabbitvscarrot:names', JSON.stringify([nameRabbitEl.value, nameCarrotEl.value])); } catch (e) { /* ignore */ }
+  }));
+  try {
+    const saved = JSON.parse(localStorage.getItem('rabbitvscarrot:names'));
+    if (Array.isArray(saved)) {
+      nameRabbitEl.value = window.Ladder.cleanName(saved[0]) || nameRabbitEl.value;
+      nameCarrotEl.value = window.Ladder.cleanName(saved[1]) || nameCarrotEl.value;
+    }
+  } catch (e) { /* ignore */ }
+  window.Ladder.render();
   window.Leaderboard.render();
   build();
   setMode(false);
