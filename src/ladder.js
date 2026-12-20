@@ -105,6 +105,7 @@
 
   // carrotName overrides the carrot player's name (e.g. "Computer (hard)").
   function record(winner, carrotName) {
+    players = load(); // re-read so results saved by other tabs aren't overwritten
     applyResult(players, names.rabbit, carrotName || names.carrot, winner);
     save(KEY, players);
     render();
