@@ -44,9 +44,13 @@
     afterFreeMove();
   }
 
+  function computerName() {
+    return `Computer (${opponent === 'hard' ? 'unbeatable' : opponent})`;
+  }
+
   function recordResult() {
     window.Leaderboard.record(state.winner);
-    window.Ladder.record(state.winner, opponent === 'human' ? null : `Computer (${opponent === 'hard' ? 'unbeatable' : opponent})`);
+    window.Ladder.record(state.winner, opponent === 'human' ? null : computerName());
   }
 
   function computerTurn() {
@@ -122,6 +126,12 @@
     opponentWrapEl.hidden = challenge !== null;
     namesWrapEl.hidden = challenge !== null;
     nameCarrotEl.disabled = opponent !== 'human';
+    if (opponent === 'human') {
+      const n = window.Ladder.getNames().carrot;
+      nameCarrotEl.value = n === 'Carrot' ? '' : n;
+    } else {
+      nameCarrotEl.value = computerName();
+    }
     resetEl.textContent = challenge ? 'Retry' : 'Reset';
   }
 
@@ -188,7 +198,7 @@
   nameRabbitEl.value = saved.rabbit === 'Rabbit' ? '' : saved.rabbit;
   nameCarrotEl.value = saved.carrot === 'Carrot' ? '' : saved.carrot;
   function saveNames() {
-    window.Ladder.setNames(nameRabbitEl.value, nameCarrotEl.value);
+    window.Ladder.setNames(nameRabbitEl.value, opponent === 'human' ? nameCarrotEl.value : window.Ladder.getNames().carrot);
   }
   nameRabbitEl.addEventListener('change', saveNames);
   nameCarrotEl.addEventListener('change', saveNames);

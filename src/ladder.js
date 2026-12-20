@@ -44,13 +44,17 @@
     return players;
   }
 
+  function createPlayers() {
+    return Object.create(null); // prototype-free so names like __proto__ are ordinary keys
+  }
+
   function ranking(players) {
     return Object.keys(players)
       .map((name) => ({ name, ...players[name] }))
       .sort((x, y) => y.elo - x.elo || y.wins - x.wins || x.name.localeCompare(y.name));
   }
 
-  const Ladder = { START, cleanName, expected, elo, applyResult, ranking };
+  const Ladder = { START, createPlayers, cleanName, expected, elo, applyResult, ranking };
   global.Ladder = Ladder;
   if (typeof module !== 'undefined' && module.exports) module.exports = Ladder;
   if (typeof document === 'undefined') return;
@@ -59,14 +63,15 @@
     try {
       const data = JSON.parse(localStorage.getItem(KEY));
       if (data && typeof data === 'object' && !Array.isArray(data)) {
+        const out = createPlayers();
         Object.keys(data).forEach((n) => {
           const p = data[n];
-          if (!p || typeof p.elo !== 'number') delete data[n];
+          if (p && typeof p.elo === 'number' && isFinite(p.elo)) out[n] = p;
         });
-        return data;
+        return out;
       }
     } catch (e) { /* ignore */ }
-    return {};
+    return createPlayers();
   }
 
   function save(key, value) {
@@ -128,7 +133,7 @@
   }
 
   function clear() {
-    players = {};
+    players = createPlayers();
     save(KEY, players);
     render();
   }
