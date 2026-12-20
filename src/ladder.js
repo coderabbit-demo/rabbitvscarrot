@@ -77,12 +77,15 @@
   function save(key, value) {
     try {
       localStorage.setItem(key, JSON.stringify(value));
+      return true;
     } catch (e) {
       // storage unavailable; ladder lasts for this page view only
+      return false;
     }
   }
 
   let players = load();
+  let unsaved = false; // true while players holds results that storage rejected
 
   function loadNames() {
     try {
@@ -105,9 +108,9 @@
 
   // carrotName overrides the carrot player's name (e.g. "Computer (hard)").
   function record(winner, carrotName) {
-    players = load(); // re-read so results saved by other tabs aren't overwritten
+    if (!unsaved) players = load(); // re-read so results saved by other tabs aren't overwritten
     applyResult(players, names.rabbit, carrotName || names.carrot, winner);
-    save(KEY, players);
+    unsaved = !save(KEY, players);
     render();
   }
 
@@ -135,7 +138,7 @@
 
   function clear() {
     players = createPlayers();
-    save(KEY, players);
+    unsaved = !save(KEY, players);
     render();
   }
 
