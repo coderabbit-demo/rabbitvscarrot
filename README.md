@@ -26,6 +26,14 @@ Use the **Opponent** menu to play the carrot 🥕 against the computer (you are 
 
 Your choice is remembered in localStorage. Wins still count towards the leaderboard. The daily challenge always uses its own carrot.
 
+## Player names and Elo ladder
+
+Type names for 🐰 and 🥕 above the board (the carrot's name is fixed when you play the computer, e.g. `Computer (medium)`). Every finished free-play game updates a **ranked ladder**:
+
+- Each name has its own wins / losses / draws and an Elo rating, starting at 1000 (K = 32).
+- The ladder is sorted by Elo. Games where both players share a name are ignored.
+- Stored in localStorage; **Clear scores** resets the ladder and the leaderboard. The daily challenge isn't ranked.
+
 ## Daily challenge
 
 Switch to **Daily challenge** for a new puzzle every day (the same one all day, reset at local midnight):
@@ -42,6 +50,7 @@ index.html    # markup and entry point
 styles.css    # board styling
 src/game.js   # pure game logic (no DOM)
 src/leaderboard.js # rabbit vs carrot win tally (localStorage)
+src/ladder.js # player names, per-player stats and Elo ladder (localStorage)
 src/ai.js     # computer opponent: easy / medium / minimax (no DOM)
 src/daily.js  # seeded daily puzzle and streak logic (no DOM)
 src/ui.js     # DOM rendering and input handling

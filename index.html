@@ -13,6 +13,10 @@
       <button id="mode-free" class="mode" type="button" aria-pressed="true">Free play</button>
       <button id="mode-daily" class="mode" type="button" aria-pressed="false">Daily challenge</button>
     </div>
+    <div class="names" id="names-wrap">
+      <label>🐰 <input id="name-rabbit" type="text" maxlength="16" placeholder="Rabbit" aria-label="Rabbit player name"></label>
+      <label>🥕 <input id="name-carrot" type="text" maxlength="16" placeholder="Carrot" aria-label="Carrot player name"></label>
+    </div>
     <label class="opponent" id="opponent-wrap">Opponent
       <select id="opponent">
         <option value="human">Two players</option>
@@ -29,6 +33,11 @@
       <p id="streak" class="streak"></p>
       <p id="daily-note" class="daily-note"></p>
     </section>
+    <section class="ladder" aria-labelledby="ladder-title">
+      <h2 id="ladder-title">Ranked ladder (Elo)</h2>
+      <ol id="ladder"></ol>
+      <p class="ladder-note">Everyone starts at 1000. Free-play games count; the daily challenge doesn't.</p>
+    </section>
     <section class="leaderboard" aria-labelledby="lb-title">
       <h2 id="lb-title">Leaderboard</h2>
       <ol id="leaderboard"></ol>
@@ -38,6 +47,7 @@
   </main>
   <script src="src/game.js"></script>
   <script src="src/leaderboard.js"></script>
+  <script src="src/ladder.js"></script>
   <script src="src/daily.js"></script>
   <script src="src/ai.js"></script>
   <script src="src/ui.js"></script>
