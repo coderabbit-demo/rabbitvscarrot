@@ -51,7 +51,7 @@
     const rabbit = window.Players.cleanName(nameRabbitEl.value) || 'Rabbit';
     const carrot = opponent === 'human'
       ? window.Players.cleanName(nameCarrotEl.value) || 'Carrot'
-      : `Computer (${LEVEL_LABELS[opponent]})`;
+      : `CPU (${LEVEL_LABELS[opponent]})`;
     return { [PLAYERS.RABBIT]: rabbit, [PLAYERS.CARROT]: carrot };
   }
 
