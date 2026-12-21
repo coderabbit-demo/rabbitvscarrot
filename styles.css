@@ -198,3 +198,60 @@ h1 {
 .opponent[hidden] {
   display: none;
 }
+
+.names {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  margin: 0 0 0.5rem;
+}
+
+.names label {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.1rem;
+}
+
+.names label[hidden] {
+  display: none;
+}
+
+.names input {
+  width: calc(100% - 2rem);
+  padding: 0.3rem 0.5rem;
+  font-size: 0.95rem;
+  border: 2px solid var(--carrot);
+  border-radius: 8px;
+}
+
+.rating-note {
+  color: #777;
+  font-size: 0.9rem;
+  min-height: 1.2em;
+  margin: 0 0 0.5rem;
+}
+
+.leaderboard li {
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.leaderboard .rank {
+  width: 1.5rem;
+  color: #777;
+}
+
+.leaderboard .who {
+  flex: 1;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.leaderboard .rec {
+  color: #777;
+  font-size: 0.85rem;
+}
+
+#ladder-empty[hidden] {
+  display: none;
+}

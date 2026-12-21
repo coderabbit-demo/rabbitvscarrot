@@ -3,7 +3,6 @@
   const { Daily, Ai } = window;
 
   const MARKS = { [PLAYERS.RABBIT]: '🐰', [PLAYERS.CARROT]: '🥕' };
-  const NAMES = { [PLAYERS.RABBIT]: 'Rabbit', [PLAYERS.CARROT]: 'Carrot' };
   const CARROT_DELAY_MS = 450;
 
   const boardEl = document.getElementById('board');
@@ -14,6 +13,10 @@
   const streakEl = document.getElementById('streak');
   const opponentEl = document.getElementById('opponent');
   const opponentWrapEl = document.getElementById('opponent-wrap');
+  const nameRabbitEl = document.getElementById('name-rabbit');
+  const nameCarrotEl = document.getElementById('name-carrot');
+  const nameCarrotWrapEl = document.getElementById('name-carrot-wrap');
+  const ratingNoteEl = document.getElementById('rating-note');
   const dailyNoteEl = document.getElementById('daily-note');
 
   let state = createGame();
@@ -41,13 +44,32 @@
     afterFreeMove();
   }
 
+  const LEVEL_LABELS = { easy: 'easy', medium: 'medium', hard: 'unbeatable' };
+
+  // Display name for each side: typed names, or the computer's level for the carrot.
+  function playerNames() {
+    const rabbit = window.Players.cleanName(nameRabbitEl.value) || 'Rabbit';
+    const carrot = opponent === 'human'
+      ? window.Players.cleanName(nameCarrotEl.value) || 'Carrot'
+      : `CPU (${LEVEL_LABELS[opponent]})`;
+    return { [PLAYERS.RABBIT]: rabbit, [PLAYERS.CARROT]: carrot };
+  }
+
+  function recordResult() {
+    const names = playerNames();
+    const change = window.Leaderboard.record(names.R, names.C, state.winner);
+    ratingNoteEl.textContent = change
+      ? `${change.a.name} ${change.a.before}→${change.a.after} · ${change.b.name} ${change.b.before}→${change.b.after}`
+      : 'Unrated: give the two players different names to earn Elo.';
+  }
+
   function computerTurn() {
     return opponent !== 'human' && (state.turn === PLAYERS.CARROT || carrotTimer !== null);
   }
 
   function afterFreeMove() {
     render();
-    if (state.over) return window.Leaderboard.record(state.winner);
+    if (state.over) return recordResult();
     if (computerTurn()) {
       carrotTimer = setTimeout(() => {
         carrotTimer = null;
@@ -105,13 +127,14 @@
       statusEl.textContent =
         message || `Daily challenge: win in ${puzzle.maxMoves} moves (move ${rabbitMoves + 1} of ${puzzle.maxMoves})`;
     } else if (state.winner) {
-      statusEl.textContent = `${NAMES[state.winner]} ${MARKS[state.winner]} wins!`;
+      statusEl.textContent = `${playerNames()[state.winner]} ${MARKS[state.winner]} wins!`;
     } else if (state.over) {
       statusEl.textContent = "It's a draw!";
     } else {
-      statusEl.textContent = `${NAMES[state.turn]} ${MARKS[state.turn]} to move`;
+      statusEl.textContent = `${playerNames()[state.turn]} ${MARKS[state.turn]} to move`;
     }
     opponentWrapEl.hidden = challenge !== null;
+    nameCarrotWrapEl.hidden = challenge !== null || opponent !== 'human';
     resetEl.textContent = challenge ? 'Retry' : 'Reset';
   }
 
@@ -138,6 +161,7 @@
   function startGame() {
     clearTimer();
     cells.forEach((cell) => cell.classList.remove('win'));
+    ratingNoteEl.textContent = '';
     if (challenge) {
       if (challenge.puzzle.key !== Daily.dateKey()) {
         const fresh = Daily.puzzleFor(Daily.dateKey());
@@ -167,6 +191,14 @@
     startGame();
     renderDaily();
   }
+
+  const savedNames = window.Leaderboard.loadNames();
+  nameRabbitEl.value = savedNames.rabbit;
+  nameCarrotEl.value = savedNames.carrot;
+  [nameRabbitEl, nameCarrotEl].forEach((el) => el.addEventListener('input', () => {
+    window.Leaderboard.saveNames({ rabbit: nameRabbitEl.value, carrot: nameCarrotEl.value });
+    if (!state.over) render();
+  }));
 
   opponentEl.value = opponent;
   opponentEl.addEventListener('change', () => {
