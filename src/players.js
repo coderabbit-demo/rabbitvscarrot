@@ -45,7 +45,7 @@
         draws: Math.max(0, num(p.draws, 0)),
       });
     }
-    return out.slice(0, MAX_PLAYERS);
+    return out; // never truncate on load; recordGame trims to MAX_PLAYERS
   }
 
   function games(p) {
