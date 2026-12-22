@@ -8,9 +8,15 @@
   const MAX_NAME = 16;
   const MAX_PLAYERS = 200;
 
+  function tidy(raw) {
+    return String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim().slice(0, MAX_NAME).trim();
+  }
+
+  // Cleans a human-entered name. "CPU (...)" is reserved for the computer opponents.
   function cleanName(raw, fallback) {
-    const name = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim().slice(0, MAX_NAME).trim();
-    return name || fallback;
+    const name = tidy(raw);
+    if (!name || /^cpu\s*\(/i.test(name)) return fallback;
+    return name;
   }
 
   function keyOf(name) {
@@ -32,7 +38,7 @@
     const out = [];
     for (const p of list) {
       if (!p || typeof p.name !== 'string') continue;
-      const name = cleanName(p.name, '');
+      const name = tidy(p.name); // stored names may be computer players
       const key = keyOf(name);
       if (!name || seen.has(key)) continue;
       seen.add(key);
