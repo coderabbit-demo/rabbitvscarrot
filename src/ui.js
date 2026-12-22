@@ -1,6 +1,6 @@
 (function () {
   const { createGame, move, PLAYERS } = window.Game;
-  const { Daily, Ai } = window;
+  const { Daily, Ai, Players } = window;
 
   const MARKS = { [PLAYERS.RABBIT]: '🐰', [PLAYERS.CARROT]: '🥕' };
   const NAMES = { [PLAYERS.RABBIT]: 'Rabbit', [PLAYERS.CARROT]: 'Carrot' };
@@ -14,12 +14,19 @@
   const streakEl = document.getElementById('streak');
   const opponentEl = document.getElementById('opponent');
   const opponentWrapEl = document.getElementById('opponent-wrap');
+  const nameRabbitEl = document.getElementById('name-rabbit');
+  const nameCarrotEl = document.getElementById('name-carrot');
+  const namesWrapEl = document.getElementById('names-wrap');
+  const ladderEl = document.getElementById('ladder');
+  const ladderEmptyEl = document.getElementById('ladder-empty');
   const dailyNoteEl = document.getElementById('daily-note');
 
   let state = createGame();
   let challenge = null; // { puzzle, rabbitMoves, locked, message } while in daily mode
   let carrotTimer = null;
   let opponent = Ai.loadLevel(); // 'human' or an Ai level; the computer plays the carrot in free play
+  let names = Players.loadNames();
+  let ladder = Players.load();
   const cells = [];
 
   function build() {
@@ -47,7 +54,7 @@
 
   function afterFreeMove() {
     render();
-    if (state.over) return window.Leaderboard.record(state.winner);
+    if (state.over) return finishFreeGame();
     if (computerTurn()) {
       carrotTimer = setTimeout(() => {
         carrotTimer = null;
@@ -55,6 +62,37 @@
         afterFreeMove();
       }, CARROT_DELAY_MS);
     }
+  }
+
+  function playerName(mark) {
+    if (mark === PLAYERS.CARROT && opponent !== 'human') return `CPU (${opponent === 'hard' ? 'unbeatable' : opponent})`;
+    return mark === PLAYERS.RABBIT ? names.rabbit : names.carrot;
+  }
+
+  function finishFreeGame() {
+    window.Leaderboard.record(state.winner);
+    const winner = state.winner === PLAYERS.RABBIT ? 'a' : state.winner === PLAYERS.CARROT ? 'b' : null;
+    Players.recordGame(ladder, playerName(PLAYERS.RABBIT), playerName(PLAYERS.CARROT), winner);
+    Players.save(ladder);
+    renderLadder();
+  }
+
+  function renderLadder() {
+    ladderEl.innerHTML = '';
+    const rows = Players.ranked(ladder);
+    ladderEmptyEl.hidden = rows.length > 0;
+    rows.forEach((p) => {
+      const li = document.createElement('li');
+      li.innerHTML = '<span></span><strong></strong>';
+      li.children[0].textContent = `${p.rank === 1 ? '👑' : '#' + p.rank} ${p.name}`;
+      li.children[1].textContent = `${p.rating} · ${p.wins}W ${p.losses}L ${p.draws}D`;
+      ladderEl.appendChild(li);
+    });
+  }
+
+  function onNameInput() {
+    names = { rabbit: Players.cleanName(nameRabbitEl.value, 'Rabbit'), carrot: Players.cleanName(nameCarrotEl.value, 'Carrot') };
+    Players.saveNames(names);
   }
 
   function playChallenge(index) {
@@ -112,6 +150,7 @@
       statusEl.textContent = `${NAMES[state.turn]} ${MARKS[state.turn]} to move`;
     }
     opponentWrapEl.hidden = challenge !== null;
+    namesWrapEl.hidden = challenge !== null;
     resetEl.textContent = challenge ? 'Retry' : 'Reset';
   }
 
@@ -168,6 +207,10 @@
     renderDaily();
   }
 
+  nameRabbitEl.value = names.rabbit === 'Rabbit' ? '' : names.rabbit;
+  nameCarrotEl.value = names.carrot === 'Carrot' ? '' : names.carrot;
+  nameRabbitEl.addEventListener('input', onNameInput);
+  nameCarrotEl.addEventListener('input', onNameInput);
   opponentEl.value = opponent;
   opponentEl.addEventListener('change', () => {
     opponent = opponentEl.value;
@@ -177,8 +220,14 @@
   resetEl.addEventListener('click', startGame);
   modeFreeEl.addEventListener('click', () => setMode(false));
   modeDailyEl.addEventListener('click', () => setMode(true));
-  document.getElementById('clear-scores').addEventListener('click', window.Leaderboard.clear);
+  document.getElementById('clear-scores').addEventListener('click', () => {
+    window.Leaderboard.clear();
+    ladder = [];
+    Players.save(ladder);
+    renderLadder();
+  });
   window.Leaderboard.render();
+  renderLadder();
   build();
   setMode(false);
   renderDaily();
