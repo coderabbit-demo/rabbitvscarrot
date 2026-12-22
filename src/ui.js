@@ -65,7 +65,7 @@
   }
 
   function playerName(mark) {
-    if (mark === PLAYERS.CARROT && opponent !== 'human') return `Computer (${opponent === 'hard' ? 'unbeatable' : opponent})`;
+    if (mark === PLAYERS.CARROT && opponent !== 'human') return `CPU (${opponent === 'hard' ? 'unbeatable' : opponent})`;
     return mark === PLAYERS.RABBIT ? names.rabbit : names.carrot;
   }
 

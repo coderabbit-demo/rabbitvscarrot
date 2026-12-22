@@ -31,8 +31,8 @@ Your choice is remembered in localStorage. Wins still count towards the leaderbo
 Type a name for the 🐰 and 🥕 players above the board (remembered in localStorage). Every finished free-play game updates a ranked **ladder**:
 
 - Everyone starts on 1000 Elo (K-factor 32); a win against a stronger player is worth more, and a draw counts as half a win.
-- The ladder shows each player's rating and wins / losses / draws. Names are case-insensitive, trimmed and capped at 16 characters.
-- Against the computer you play the rabbit; the carrot is a fixed player named after its level (e.g. "Computer (easy)"), so you can see how you rank against each.
+- The ladder shows each player's rating and wins / losses / draws. Names are case-insensitive, trimmed and capped at 16 characters. The ladder holds up to 200 players; when full, the lowest-rated others are dropped to make room.
+- Against the computer you play the rabbit; the carrot is a fixed player named after its level (e.g. "CPU (easy)"), so you can see how you rank against each.
 - Using the same name on both sides doesn't change any rating. Daily challenge games aren't rated.
 - **Clear scores** resets both the ladder and the rabbit vs carrot tally.
 

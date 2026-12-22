@@ -48,6 +48,10 @@
     return out.slice(0, MAX_PLAYERS);
   }
 
+  function games(p) {
+    return p.wins + p.losses + p.draws;
+  }
+
   function find(players, name) {
     const key = keyOf(name);
     return players.find((p) => keyOf(p.name) === key);
@@ -70,6 +74,18 @@
     if (winner === 'a') { a.wins += 1; b.losses += 1; }
     else if (winner === 'b') { b.wins += 1; a.losses += 1; }
     else { a.draws += 1; b.draws += 1; }
+    // Keep the list within MAX_PLAYERS (so every saved player reloads): evict the
+    // lowest-rated other players, least experienced first.
+    while (players.length > MAX_PLAYERS) {
+      let worst = -1;
+      players.forEach((p, i) => {
+        if (p === a || p === b) return;
+        const w = worst < 0 ? null : players[worst];
+        if (!w || p.rating < w.rating || (p.rating === w.rating && games(p) < games(w))) worst = i;
+      });
+      if (worst < 0) break;
+      players.splice(worst, 1);
+    }
     return { players, a, b, deltaA };
   }
 
@@ -77,11 +93,12 @@
   // players (same rating and record) share a rank.
   function ranked(players) {
     const sorted = players.slice().sort((x, y) =>
-      y.rating - x.rating || y.wins - x.wins || x.name.localeCompare(y.name));
+      y.rating - x.rating || y.wins - x.wins || x.losses - y.losses || y.draws - x.draws || x.name.localeCompare(y.name));
     let rank = 0;
     return sorted.map((p, i) => {
       const prev = sorted[i - 1];
-      if (!prev || prev.rating !== p.rating || prev.wins !== p.wins) rank = i + 1;
+      if (!prev || prev.rating !== p.rating || prev.wins !== p.wins ||
+          prev.losses !== p.losses || prev.draws !== p.draws) rank = i + 1;
       return { ...p, rank };
     });
   }
