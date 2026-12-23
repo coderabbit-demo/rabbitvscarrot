@@ -1,6 +1,6 @@
 (function () {
   const { createGame, move, PLAYERS } = window.Game;
-  const { Daily, Ai } = window;
+  const { Daily, Ai, Players } = window;
 
   const MARKS = { [PLAYERS.RABBIT]: '🐰', [PLAYERS.CARROT]: '🥕' };
   const NAMES = { [PLAYERS.RABBIT]: 'Rabbit', [PLAYERS.CARROT]: 'Carrot' };
@@ -14,11 +14,19 @@
   const streakEl = document.getElementById('streak');
   const opponentEl = document.getElementById('opponent');
   const opponentWrapEl = document.getElementById('opponent-wrap');
+  const nameRabbitEl = document.getElementById('name-rabbit');
+  const nameCarrotEl = document.getElementById('name-carrot');
+  const namesWrapEl = document.getElementById('names-wrap');
+  const carrotNameWrapEl = document.getElementById('carrot-name-wrap');
+  const ladderEl = document.getElementById('ladder');
+  const ladderEmptyEl = document.getElementById('ladder-empty');
   const dailyNoteEl = document.getElementById('daily-note');
 
   let state = createGame();
   let challenge = null; // { puzzle, rabbitMoves, locked, message } while in daily mode
   let carrotTimer = null;
+  let names = Players.loadNames(); // { rabbit, carrot } human player names
+  let seats = null; // names playing the current free-play game, fixed when it starts
   let opponent = Ai.loadLevel(); // 'human' or an Ai level; the computer plays the carrot in free play
   const cells = [];
 
@@ -47,7 +55,10 @@
 
   function afterFreeMove() {
     render();
-    if (state.over) return window.Leaderboard.record(state.winner);
+    if (state.over) {
+      Players.record(seats.rabbit, seats.carrot, state.winner);
+      return renderLadder();
+    }
     if (computerTurn()) {
       carrotTimer = setTimeout(() => {
         carrotTimer = null;
@@ -112,6 +123,8 @@
       statusEl.textContent = `${NAMES[state.turn]} ${MARKS[state.turn]} to move`;
     }
     opponentWrapEl.hidden = challenge !== null;
+    namesWrapEl.hidden = challenge !== null;
+    carrotNameWrapEl.hidden = opponent !== 'human';
     resetEl.textContent = challenge ? 'Retry' : 'Reset';
   }
 
@@ -126,6 +139,32 @@
       broken: 'Streak lost. Solve today’s challenge to start a new one.',
     };
     dailyNoteEl.textContent = notes[s.state];
+  }
+
+  function computerName() {
+    return `🤖 CPU ${opponent}`; // 'hard' is the unbeatable level; kept within Players.MAX_NAME
+  }
+
+  function currentSeats() {
+    return { rabbit: names.rabbit, carrot: opponent === 'human' ? names.carrot : computerName() };
+  }
+
+  function renderLadder() {
+    const rows = Players.list();
+    ladderEmptyEl.hidden = rows.length > 0;
+    ladderEl.hidden = rows.length === 0;
+    const body = ladderEl.tBodies[0];
+    body.innerHTML = '';
+    rows.forEach((p, i) => {
+      const tr = document.createElement('tr');
+      [(i === 0 ? '👑 ' : '') + (i + 1), p.name, Math.round(p.elo), p.wins, p.losses, p.draws].forEach((v, col) => {
+        const td = document.createElement('td');
+        td.textContent = v;
+        if (col === 1) td.className = 'player';
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
   }
 
   function clearTimer() {
@@ -150,6 +189,7 @@
       challenge = { puzzle: challenge.puzzle, rabbitMoves: 0, locked: false, message: '' };
     } else {
       state = createGame();
+      seats = currentSeats();
     }
     render();
   }
@@ -168,6 +208,18 @@
     renderDaily();
   }
 
+  nameRabbitEl.value = names.rabbit;
+  nameCarrotEl.value = names.carrot;
+  function onNameChange() {
+    names = { rabbit: Players.cleanName(nameRabbitEl.value, 'Rabbit'), carrot: Players.cleanName(nameCarrotEl.value, 'Carrot') };
+    nameRabbitEl.value = names.rabbit;
+    nameCarrotEl.value = names.carrot;
+    Players.saveNames(names);
+    startGame();
+  }
+  nameRabbitEl.addEventListener('change', onNameChange);
+  nameCarrotEl.addEventListener('change', onNameChange);
+
   opponentEl.value = opponent;
   opponentEl.addEventListener('change', () => {
     opponent = opponentEl.value;
@@ -177,8 +229,11 @@
   resetEl.addEventListener('click', startGame);
   modeFreeEl.addEventListener('click', () => setMode(false));
   modeDailyEl.addEventListener('click', () => setMode(true));
-  document.getElementById('clear-scores').addEventListener('click', window.Leaderboard.clear);
-  window.Leaderboard.render();
+  document.getElementById('clear-scores').addEventListener('click', () => {
+    Players.clear();
+    renderLadder();
+  });
+  renderLadder();
   build();
   setMode(false);
   renderDaily();
