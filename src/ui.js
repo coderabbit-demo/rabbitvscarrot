@@ -142,7 +142,7 @@
   }
 
   function computerName() {
-    return `🤖 Computer (${opponent === 'hard' ? 'unbeatable' : opponent})`;
+    return `🤖 CPU ${opponent}`; // 'hard' is the unbeatable level; kept within Players.MAX_NAME
   }
 
   function currentSeats() {
