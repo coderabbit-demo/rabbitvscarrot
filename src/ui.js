@@ -27,7 +27,7 @@
   let carrotTimer = null;
   let opponent = Ai.loadLevel(); // 'human' or an Ai level; the computer plays the carrot in free play
   const cells = [];
-  const COMPUTER_NAMES = { easy: 'Computer (easy)', medium: 'Computer (medium)', hard: 'Computer (unbeatable)' };
+  const COMPUTER_NAMES = { easy: 'CPU (easy)', medium: 'CPU (medium)', hard: 'CPU (unbeatable)' };
   let names = Ladder.loadNames();
 
   function playerName(mark) {
