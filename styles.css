@@ -198,3 +198,28 @@ h1 {
 .opponent[hidden] {
   display: none;
 }
+
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin: 0 0 0.75rem;
+}
+
+.names label {
+  font-size: 0.9rem;
+}
+
+.names input {
+  width: 9rem;
+  font: inherit;
+  padding: 0.25rem 0.4rem;
+  border: 1px solid var(--carrot);
+  border-radius: 6px;
+}
+
+.names[hidden],
+.names label[hidden] {
+  display: none;
+}
