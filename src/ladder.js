@@ -63,7 +63,7 @@
       if (!Array.isArray(data)) return [];
       const out = [];
       data.filter(valid).forEach((p) => {
-        const name = cleanName(p.name, '');
+        const name = p.name.replace(/\s+/g, ' ').trim(); // not clamped: computer names exceed MAX_NAME
         if (name && !findPlayer(out, name)) {
           out.push({ name, rating: p.rating, wins: p.wins, losses: p.losses, draws: p.draws });
         }
