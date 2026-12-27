@@ -198,3 +198,28 @@ h1 {
 .opponent[hidden] {
   display: none;
 }
+
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  justify-content: center;
+  margin: 0.5rem 0;
+}
+
+.names[hidden],
+.names label[hidden] {
+  display: none;
+}
+
+.names input {
+  font: inherit;
+  padding: 0.25rem 0.5rem;
+  width: 8rem;
+}
+
+.leaderboard .ladder-note {
+  color: #777;
+  font-size: 0.9rem;
+  margin: 0 0 0.5rem;
+}
