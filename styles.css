@@ -158,9 +158,11 @@ h1 {
   font-size: 1.1rem;
 }
 
-.leaderboard .draws {
+.leaderboard .ladder-note,
+.leaderboard .empty {
   color: #777;
-  margin: 0.5rem 0;
+  font-size: 0.9rem;
+  margin: 0 0 0.5rem;
 }
 
 .leaderboard .clear {
@@ -196,5 +198,28 @@ h1 {
 }
 
 .opponent[hidden] {
+  display: none;
+}
+
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  justify-content: center;
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
+}
+
+.names input {
+  width: 8rem;
+  margin-left: 0.3rem;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.95rem;
+  border: 2px solid var(--carrot);
+  border-radius: 8px;
+}
+
+.names[hidden],
+.names label[hidden] {
   display: none;
 }
