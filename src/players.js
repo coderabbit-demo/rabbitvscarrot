@@ -35,8 +35,13 @@
     return { name, elo: START_ELO, wins: 0, losses: 0, draws: 0 };
   }
 
+  // Prototype-free so names like 'constructor' or '__proto__' are ordinary keys.
+  function empty() {
+    return Object.create(null);
+  }
+
   function sanitize(raw) {
-    const out = {};
+    const out = empty();
     if (!raw || typeof raw !== 'object') return out;
     Object.keys(raw).forEach((k) => {
       const p = raw[k];
@@ -59,7 +64,7 @@
     const rk = keyOf(rn);
     const ck = keyOf(cn);
     if (rk === ck) return table;
-    const next = { ...table };
+    const next = Object.assign(empty(), table);
     const r = { ...(next[rk] || blank(rn)) };
     const c = { ...(next[ck] || blank(cn)) };
     const score = winner === 'R' ? 1 : winner === 'C' ? 0 : 0.5;
@@ -88,7 +93,7 @@
     try {
       return sanitize(JSON.parse(global.localStorage.getItem(KEY)));
     } catch (e) {
-      return {};
+      return empty();
     }
   }
 
@@ -115,7 +120,7 @@
 
   global.Players = {
     START_ELO, MAX_NAME, DEFAULT_NAMES,
-    cleanName, keyOf, eloUpdate, applyResult, ranking, games,
+    empty, cleanName, keyOf, eloUpdate, applyResult, ranking, games,
     load, save, loadNames, saveNames,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

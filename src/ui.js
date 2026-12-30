@@ -30,7 +30,7 @@
   const cells = [];
 
   function computerName() {
-    return `Computer (${opponent})`;
+    return `CPU (${opponent})`;
   }
 
   function currentNames() {
@@ -235,7 +235,7 @@
     });
   });
   document.getElementById('clear-scores').addEventListener('click', () => {
-    table = {};
+    table = Players.empty();
     Players.save(table);
     renderLadder();
   });

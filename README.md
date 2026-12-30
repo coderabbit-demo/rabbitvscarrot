@@ -24,7 +24,7 @@ Use the **Opponent** menu to play the carrot 🥕 against the computer (you are 
 - **Medium**: wins or blocks when it can, otherwise random.
 - **Unbeatable**: minimax, so the best you can do is draw.
 
-Your choice is remembered in localStorage. In free play the carrot is named `Computer (<level>)` and ranked on the ladder like any other player. The daily challenge always uses its own carrot.
+Your choice is remembered in localStorage. In free play the carrot is named `CPU (<level>)` and ranked on the ladder like any other player. The daily challenge always uses its own carrot.
 
 ## Daily challenge
 
