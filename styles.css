@@ -144,18 +144,55 @@ h1 {
   margin: 0 0 0.5rem;
 }
 
-.leaderboard ol {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.ladder {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
 }
 
-.leaderboard li {
-  display: flex;
-  justify-content: space-between;
-  padding: 0.4rem 0;
+.ladder th,
+.ladder td {
+  padding: 0.4rem 0.3rem;
+  text-align: right;
   border-bottom: 1px solid #eee;
-  font-size: 1.1rem;
+}
+
+.ladder th:nth-child(2),
+.ladder td:nth-child(2) {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.ladder th:first-child,
+.ladder td:first-child {
+  text-align: center;
+}
+
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  justify-content: center;
+  margin: 0.5rem 0;
+}
+
+.names label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+  gap: 0.2rem;
+}
+
+.names input {
+  font: inherit;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  max-width: 10rem;
+}
+
+.names[hidden] {
+  display: none;
 }
 
 .leaderboard .draws {

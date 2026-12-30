@@ -24,7 +24,7 @@ Use the **Opponent** menu to play the carrot 🥕 against the computer (you are 
 - **Medium**: wins or blocks when it can, otherwise random.
 - **Unbeatable**: minimax, so the best you can do is draw.
 
-Your choice is remembered in localStorage. Wins still count towards the leaderboard. The daily challenge always uses its own carrot.
+Your choice is remembered in localStorage. In free play the carrot is named `Computer (<level>)` and ranked on the ladder like any other player. The daily challenge always uses its own carrot.
 
 ## Daily challenge
 
@@ -33,7 +33,14 @@ Switch to **Daily challenge** for a new puzzle every day (the same one all day, 
 - The board starts part-filled and it's the rabbit's move. Win within **2 of your moves**; the carrot replies automatically.
 - Solving the day's challenge extends your 🔥 **streak**. Retry as often as you like.
 - Miss a day and the streak resets, unless you have a ❄️ **streak freeze**. You start with one, earn another every 7 days of streak, and can hold two.
-- Challenge games don't count towards the Rabbit vs Carrot leaderboard.
+- Challenge games don't count towards the ladder.
+
+## Player names and Elo ladder
+
+- Enter a name for the 🐰 and 🥕 players above the board (names are remembered; matching is case-insensitive, max 16 characters).
+- Each finished free-play game updates both players' Elo (start 1000, K=32) and their wins / losses / draws.
+- The **Ladder** ranks players by Elo, then wins. A player can't play themselves (such games are ignored). Names are locked in when a game starts, so renaming starts a fresh game.
+- **Clear ladder** wipes all player stats. Everything is stored in localStorage.
 
 ## Project layout
 
@@ -41,7 +48,7 @@ Switch to **Daily challenge** for a new puzzle every day (the same one all day, 
 index.html    # markup and entry point
 styles.css    # board styling
 src/game.js   # pure game logic (no DOM)
-src/leaderboard.js # rabbit vs carrot win tally (localStorage)
+src/players.js # player names, per-player stats and Elo ladder (localStorage)
 src/ai.js     # computer opponent: easy / medium / minimax (no DOM)
 src/daily.js  # seeded daily puzzle and streak logic (no DOM)
 src/ui.js     # DOM rendering and input handling

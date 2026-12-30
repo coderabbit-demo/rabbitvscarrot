@@ -1,6 +1,6 @@
 (function () {
   const { createGame, move, PLAYERS } = window.Game;
-  const { Daily, Ai } = window;
+  const { Daily, Ai, Players } = window;
 
   const MARKS = { [PLAYERS.RABBIT]: '🐰', [PLAYERS.CARROT]: '🥕' };
   const NAMES = { [PLAYERS.RABBIT]: 'Rabbit', [PLAYERS.CARROT]: 'Carrot' };
@@ -15,12 +15,57 @@
   const opponentEl = document.getElementById('opponent');
   const opponentWrapEl = document.getElementById('opponent-wrap');
   const dailyNoteEl = document.getElementById('daily-note');
+  const nameEls = { [PLAYERS.RABBIT]: document.getElementById('name-r'), [PLAYERS.CARROT]: document.getElementById('name-c') };
+  const namesWrapEl = document.querySelector('.names');
+  const ladderEl = document.getElementById('ladder');
+  const ladderEmptyEl = document.getElementById('ladder-empty');
 
   let state = createGame();
   let challenge = null; // { puzzle, rabbitMoves, locked, message } while in daily mode
   let carrotTimer = null;
   let opponent = Ai.loadLevel(); // 'human' or an Ai level; the computer plays the carrot in free play
+  let table = Players.load();
+  let names = Players.loadNames();
+  let gameNames = null; // names snapshotted when the free-play game started, so renaming mid-game can't skew Elo
   const cells = [];
+
+  function computerName() {
+    return `Computer (${opponent})`;
+  }
+
+  function currentNames() {
+    return { R: names.R, C: opponent === 'human' ? names.C : computerName() };
+  }
+
+  function renderNames() {
+    nameEls.R.value = names.R;
+    nameEls.C.value = opponent === 'human' ? names.C : computerName();
+    nameEls.C.disabled = opponent !== 'human';
+  }
+
+  function renderLadder() {
+    const rows = Players.ranking(table);
+    const body = ladderEl.tBodies[0];
+    body.innerHTML = '';
+    rows.forEach((p, i) => {
+      const tr = document.createElement('tr');
+      [i === 0 ? '👑' : String(i + 1), p.name, p.elo, p.wins, p.losses, p.draws].forEach((v) => {
+        const td = document.createElement('td');
+        td.textContent = v;
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    ladderEl.hidden = rows.length === 0;
+    ladderEmptyEl.hidden = rows.length > 0;
+  }
+
+  function recordResult() {
+    const n = gameNames || currentNames();
+    table = Players.applyResult(table, n.R, n.C, state.winner);
+    Players.save(table);
+    renderLadder();
+  }
 
   function build() {
     for (let i = 0; i < 9; i++) {
@@ -47,7 +92,7 @@
 
   function afterFreeMove() {
     render();
-    if (state.over) return window.Leaderboard.record(state.winner);
+    if (state.over) return recordResult();
     if (computerTurn()) {
       carrotTimer = setTimeout(() => {
         carrotTimer = null;
@@ -112,6 +157,7 @@
       statusEl.textContent = `${NAMES[state.turn]} ${MARKS[state.turn]} to move`;
     }
     opponentWrapEl.hidden = challenge !== null;
+    namesWrapEl.hidden = challenge !== null;
     resetEl.textContent = challenge ? 'Retry' : 'Reset';
   }
 
@@ -150,6 +196,7 @@
       challenge = { puzzle: challenge.puzzle, rabbitMoves: 0, locked: false, message: '' };
     } else {
       state = createGame();
+      gameNames = currentNames();
     }
     render();
   }
@@ -172,13 +219,28 @@
   opponentEl.addEventListener('change', () => {
     opponent = opponentEl.value;
     Ai.saveLevel(opponent);
+    renderNames();
     startGame();
   });
   resetEl.addEventListener('click', startGame);
   modeFreeEl.addEventListener('click', () => setMode(false));
   modeDailyEl.addEventListener('click', () => setMode(true));
-  document.getElementById('clear-scores').addEventListener('click', window.Leaderboard.clear);
-  window.Leaderboard.render();
+  [PLAYERS.RABBIT, PLAYERS.CARROT].forEach((side) => {
+    nameEls[side].maxLength = Players.MAX_NAME;
+    nameEls[side].addEventListener('change', () => {
+      names[side] = Players.cleanName(nameEls[side].value, Players.DEFAULT_NAMES[side]);
+      Players.saveNames(names);
+      renderNames();
+      if (!challenge) startGame(); // names are fixed per game, so begin a fresh one
+    });
+  });
+  document.getElementById('clear-scores').addEventListener('click', () => {
+    table = {};
+    Players.save(table);
+    renderLadder();
+  });
+  renderNames();
+  renderLadder();
   build();
   setMode(false);
   renderDaily();
