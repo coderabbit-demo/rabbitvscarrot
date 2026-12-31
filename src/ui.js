@@ -2,7 +2,7 @@
   const { createGame, move, PLAYERS } = window.Game;
   const { Daily, Ai, Ladder } = window;
   const NAMES_KEY = 'rabbitvscarrot:names';
-  const COMPUTER_LABEL = { easy: 'Computer (easy)', medium: 'Computer (medium)', hard: 'Computer (unbeatable)' };
+  const COMPUTER_LABEL = { easy: 'CPU (easy)', medium: 'CPU (medium)', hard: 'CPU (unbeatable)' } // each within Ladder.MAX_NAME;
 
   const MARKS = { [PLAYERS.RABBIT]: '🐰', [PLAYERS.CARROT]: '🥕' };
   const NAMES = { [PLAYERS.RABBIT]: 'Rabbit', [PLAYERS.CARROT]: 'Carrot' };

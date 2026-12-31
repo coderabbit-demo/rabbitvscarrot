@@ -12,7 +12,7 @@
   }
 
   function idFor(name) {
-    return name.toLowerCase();
+    return 'p:' + name.toLowerCase(); // prefixed so names like constructor or __proto__ stay plain keys
   }
 
   function expected(a, b) {
@@ -35,12 +35,13 @@
   function sanitize(raw) {
     const out = {};
     if (!raw || typeof raw !== 'object') return out;
-    Object.keys(raw).forEach((id) => {
-      const p = raw[id];
+    Object.keys(raw).forEach((key) => {
+      const p = raw[key];
       if (!p || typeof p.name !== 'string') return;
       const num = (v, d) => (Number.isFinite(v) ? v : d);
-      out[id] = {
-        name: cleanName(p.name, 'Player'),
+      const name = cleanName(p.name, 'Player');
+      out[idFor(name)] = {
+        name,
         rating: num(p.rating, START_RATING),
         wins: num(p.wins, 0), losses: num(p.losses, 0), draws: num(p.draws, 0),
         streak: num(p.streak, 0), bestStreak: num(p.bestStreak, 0),
@@ -55,8 +56,9 @@
     const ia = idFor(nameA);
     const ib = idFor(nameB);
     if (ia === ib) return players;
-    const a = players[ia] || (players[ia] = newPlayer(nameA));
-    const b = players[ib] || (players[ib] = newPlayer(nameB));
+    const has = (id) => Object.prototype.hasOwnProperty.call(players, id);
+    const a = has(ia) ? players[ia] : (players[ia] = newPlayer(nameA));
+    const b = has(ib) ? players[ib] : (players[ib] = newPlayer(nameB));
     const score = winner === 'a' ? 1 : winner === 'b' ? 0 : 0.5;
     const next = eloUpdate(a.rating, b.rating, score);
     a.rating = next.a;
