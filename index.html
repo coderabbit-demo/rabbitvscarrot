@@ -21,6 +21,10 @@
         <option value="hard">Computer: unbeatable</option>
       </select>
     </label>
+    <div class="names" id="names-wrap">
+      <label>🐰 <input id="name-rabbit" type="text" maxlength="16" value="Rabbit" aria-label="Rabbit player name"></label>
+      <label>🥕 <input id="name-carrot" type="text" maxlength="16" value="Carrot" aria-label="Carrot player name"></label>
+    </div>
     <p id="status" class="status">Rabbit 🐰 to move</p>
     <div id="board" class="board" role="grid" aria-label="Tic-tac-toe board"></div>
     <button id="reset" class="reset" type="button">Reset</button>
@@ -28,6 +32,11 @@
       <h2 id="daily-title">Daily streak</h2>
       <p id="streak" class="streak"></p>
       <p id="daily-note" class="daily-note"></p>
+    </section>
+    <section class="ladder" aria-labelledby="ladder-title">
+      <h2 id="ladder-title">Ranked ladder</h2>
+      <ol id="ladder"></ol>
+      <p id="ladder-empty" class="draws">Finish a free-play game to get ranked (Elo starts at 1000).</p>
     </section>
     <section class="leaderboard" aria-labelledby="lb-title">
       <h2 id="lb-title">Leaderboard</h2>
@@ -38,6 +47,7 @@
   </main>
   <script src="src/game.js"></script>
   <script src="src/leaderboard.js"></script>
+  <script src="src/players.js"></script>
   <script src="src/daily.js"></script>
   <script src="src/ai.js"></script>
   <script src="src/ui.js"></script>

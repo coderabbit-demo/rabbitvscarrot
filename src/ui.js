@@ -1,6 +1,6 @@
 (function () {
   const { createGame, move, PLAYERS } = window.Game;
-  const { Daily, Ai } = window;
+  const { Daily, Ai, Players } = window;
 
   const MARKS = { [PLAYERS.RABBIT]: '🐰', [PLAYERS.CARROT]: '🥕' };
   const NAMES = { [PLAYERS.RABBIT]: 'Rabbit', [PLAYERS.CARROT]: 'Carrot' };
@@ -14,6 +14,11 @@
   const streakEl = document.getElementById('streak');
   const opponentEl = document.getElementById('opponent');
   const opponentWrapEl = document.getElementById('opponent-wrap');
+  const namesWrapEl = document.getElementById('names-wrap');
+  const nameRabbitEl = document.getElementById('name-rabbit');
+  const nameCarrotEl = document.getElementById('name-carrot');
+  const ladderEl = document.getElementById('ladder');
+  const ladderEmptyEl = document.getElementById('ladder-empty');
   const dailyNoteEl = document.getElementById('daily-note');
 
   let state = createGame();
@@ -41,13 +46,44 @@
     afterFreeMove();
   }
 
+  function playerNames() {
+    const rabbit = Players.cleanName(nameRabbitEl.value, 'Rabbit');
+    const carrot = opponent === 'human'
+      ? Players.cleanName(nameCarrotEl.value, 'Carrot')
+      : 'Computer (' + (opponent === 'hard' ? 'unbeatable' : opponent) + ')';
+    return { rabbit, carrot };
+  }
+
+  function recordGame() {
+    window.Leaderboard.record(state.winner);
+    const n = playerNames();
+    Players.record(n.rabbit, n.carrot, state.winner);
+    renderLadder();
+  }
+
+  function renderLadder() {
+    const rows = Players.standings();
+    ladderEl.innerHTML = '';
+    ladderEmptyEl.hidden = rows.length > 0;
+    rows.forEach((p, i) => {
+      const li = document.createElement('li');
+      const who = document.createElement('span');
+      who.textContent = (i === 0 ? '👑 ' : '') + p.name + ` (${p.wins}W ${p.losses}L ${p.draws}D)`;
+      const elo = document.createElement('strong');
+      elo.textContent = p.elo;
+      li.appendChild(who);
+      li.appendChild(elo);
+      ladderEl.appendChild(li);
+    });
+  }
+
   function computerTurn() {
     return opponent !== 'human' && (state.turn === PLAYERS.CARROT || carrotTimer !== null);
   }
 
   function afterFreeMove() {
     render();
-    if (state.over) return window.Leaderboard.record(state.winner);
+    if (state.over) return recordGame();
     if (computerTurn()) {
       carrotTimer = setTimeout(() => {
         carrotTimer = null;
@@ -112,6 +148,9 @@
       statusEl.textContent = `${NAMES[state.turn]} ${MARKS[state.turn]} to move`;
     }
     opponentWrapEl.hidden = challenge !== null;
+    namesWrapEl.hidden = challenge !== null;
+    nameCarrotEl.hidden = opponent !== 'human';
+    nameCarrotEl.parentElement.hidden = opponent !== 'human';
     resetEl.textContent = challenge ? 'Retry' : 'Reset';
   }
 
@@ -174,10 +213,24 @@
     Ai.saveLevel(opponent);
     startGame();
   });
+  const names = Players.loadNames();
+  nameRabbitEl.value = names.rabbit;
+  nameCarrotEl.value = names.carrot;
+  [nameRabbitEl, nameCarrotEl].forEach((el) => {
+    el.addEventListener('change', () => {
+      el.value = Players.cleanName(el.value, el === nameRabbitEl ? 'Rabbit' : 'Carrot');
+      Players.saveNames({ rabbit: nameRabbitEl.value, carrot: nameCarrotEl.value });
+    });
+  });
   resetEl.addEventListener('click', startGame);
   modeFreeEl.addEventListener('click', () => setMode(false));
   modeDailyEl.addEventListener('click', () => setMode(true));
-  document.getElementById('clear-scores').addEventListener('click', window.Leaderboard.clear);
+  document.getElementById('clear-scores').addEventListener('click', () => {
+    window.Leaderboard.clear();
+    Players.clear();
+    renderLadder();
+  });
+  renderLadder();
   window.Leaderboard.render();
   build();
   setMode(false);
